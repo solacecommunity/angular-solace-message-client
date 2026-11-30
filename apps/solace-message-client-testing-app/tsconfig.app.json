@@ -3,6 +3,7 @@
 {
   "extends": "../../tsconfig.json",
   "compilerOptions": {
+    "rootDir": "../..",
     "outDir": "../../out-tsc/solace-message-client-testing-app",
     "types": []
   },
