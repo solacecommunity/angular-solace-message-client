@@ -1,6 +1,7 @@
 import {Message, MessageConsumer, MessageConsumerEvent, MessageConsumerEventName, MessageConsumerProperties, OperationError, Session} from 'solclientjs';
 import {noop} from 'rxjs';
 import {drainMicrotaskQueue} from './testing.utils';
+import type {Mocked} from 'vitest';
 
 /**
  * Fixture for a Solace {@link MessageConsumer} to simulate events and messages and to stub functionality.
@@ -9,30 +10,35 @@ export class MessageConsumerFixture {
 
   private _callbacks = new Map<MessageConsumerEventName, MessageConsumerEventListener>();
 
-  public messageConsumer: jasmine.SpyObj<Omit<MessageConsumer, 'disposed'> & {disposed: boolean}>;
+  public messageConsumer: Mocked<Omit<MessageConsumer, 'disposed'> & {disposed: boolean}>;
   public messageConsumerProperties: MessageConsumerProperties | undefined;
 
-  constructor(session: jasmine.SpyObj<Session>) {
-    this.messageConsumer = jasmine.createSpyObj<Omit<MessageConsumer, 'disposed'> & {disposed: boolean}>('messageConsumer', ['on', 'connect', 'disconnect', 'dispose']);
-    this.messageConsumer.disposed = false;
+  constructor(session: Mocked<Session>) {
+    this.messageConsumer = {
+      on: vi.fn<MessageConsumer['on']>(),
+      connect: vi.fn<MessageConsumer['connect']>(),
+      disconnect: vi.fn<MessageConsumer['disconnect']>(),
+      dispose: vi.fn<MessageConsumer['dispose']>(),
+      disposed: false,
+    } as unknown as Mocked<Omit<MessageConsumer, 'disposed'> & {disposed: boolean}>;
 
     // Configure session to return the message consumer stub and capture the passed config.
-    session.createMessageConsumer.and.callFake((messageConsumerProperties: MessageConsumerProperties): MessageConsumer => {
-      this.messageConsumerProperties = messageConsumerProperties;
+    session.createMessageConsumer.mockImplementation(messageConsumerProperties => {
+      this.messageConsumerProperties = messageConsumerProperties as MessageConsumerProperties;
       return this.messageConsumer;
     });
 
     // Capture session callbacks.
-    this.messageConsumer.on.and.callFake((eventName: MessageConsumerEventName, callback: MessageConsumerEventListener): MessageConsumer => {
+    this.messageConsumer.on.mockImplementation((eventName: MessageConsumerEventName, callback: MessageConsumerEventListener): MessageConsumer => {
       this._callbacks.set(eventName, callback);
       return this.messageConsumer;
     });
 
     // Fire 'DOWN' event when invoking 'disconnect'
-    this.messageConsumer.disconnect.and.callFake(() => void this.simulateEvent(MessageConsumerEventName.DOWN));
+    this.messageConsumer.disconnect.mockImplementation(() => void this.simulateEvent(MessageConsumerEventName.DOWN));
 
     // Mark message consumer disposed when calling 'dispose'
-    this.messageConsumer.dispose.and.callFake(() => {
+    this.messageConsumer.dispose.mockImplementation(() => {
       this.messageConsumer.disposed = true;
     });
   }
@@ -41,7 +47,7 @@ export class MessageConsumerFixture {
    * Disables the automatic firing of 'MessageConsumerEventName.DOWN' event when calling 'disconnect'.
    */
   public disableFiringDownEventOnDisconnect(): void {
-    this.messageConsumer.disconnect.and.callFake(noop);
+    this.messageConsumer.disconnect.mockImplementation(noop);
   }
 
   /**

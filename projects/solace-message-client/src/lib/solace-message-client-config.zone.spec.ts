@@ -26,6 +26,6 @@ describe('SolaceMessageClient Configuration (zone)', () => {
 
     TestBed.inject(NgZone).run(() => TestBed.inject(SolaceMessageClient));
     await sessionFixture.simulateEvent(SessionEventCode.UP_NOTICE);
-    expect(invokedInAngularZone).toBeTrue();
+    expect(invokedInAngularZone).toBe(true);
   });
 });

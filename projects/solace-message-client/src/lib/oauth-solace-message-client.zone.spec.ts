@@ -12,11 +12,6 @@ describe('OAuth 2.0 (zone)', () => {
 
   beforeEach(() => initSolclientFactory());
 
-  beforeEach(() => {
-    spyOn(console, 'warn').and.callThrough();
-    spyOn(console, 'error').and.callThrough();
-  });
-
   it('should invoke access token function in Angular zone', async () => {
     const sessionFixture = new SessionFixture();
 
@@ -44,7 +39,7 @@ describe('OAuth 2.0 (zone)', () => {
     TestBed.inject(SolaceMessageClient);
     await drainMicrotaskQueue();
 
-    expect(invokedInAngularZone).toBeTrue();
-    expect(subscribedInAngularZone).toBeTrue();
+    expect(invokedInAngularZone).toBe(true);
+    expect(subscribedInAngularZone).toBe(true);
   });
 });

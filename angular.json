@@ -22,28 +22,26 @@
           "defaultConfiguration": "production"
         },
         "test": {
-          "builder": "@angular/build:karma",
+          "builder": "@angular/build:unit-test",
           "options": {
+            "browsers": ["chromium"],
+            "polyfills": [],
             "tsConfig": "projects/solace-message-client/tsconfig.spec.json",
-            "karmaConfig": "projects/solace-message-client/karma.conf.js",
+            "runnerConfig": "projects/solace-message-client/vitest.config.mts",
             "exclude": [
               "**/*.zone.spec.ts"
-            ],
-            "inlineStyleLanguage": "scss"
+            ]
           }
         },
         "test-zone": {
-          "builder": "@angular/build:karma",
+          "builder": "@angular/build:unit-test",
           "options": {
+            "browsers": ["chromium"],
+            "polyfills": ["zone.js"],
             "tsConfig": "projects/solace-message-client/tsconfig.spec.json",
-            "karmaConfig": "projects/solace-message-client/karma.conf.js",
+            "runnerConfig": "projects/solace-message-client/vitest.config.mts",
             "include": [
               "**/*.zone.spec.ts"
-            ],
-            "inlineStyleLanguage": "scss",
-            "polyfills": [
-              "zone.js",
-              "zone.js/testing"
             ]
           }
         },
@@ -51,7 +49,7 @@
           "builder": "@angular-eslint/builder:lint",
           "options": {
             "lintFilePatterns": [
-              "projects/solace-message-client/**/*.ts",
+              "projects/solace-message-client/**/*.{ts,mts}",
               "projects/solace-message-client/**/*.html"
             ],
             "eslintConfig": "projects/solace-message-client/eslint.config.js"
