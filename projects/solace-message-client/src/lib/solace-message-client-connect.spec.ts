@@ -10,6 +10,9 @@ import {ObserveCaptor} from '@scion/toolkit/testing';
 import {SolaceMessageClientConfig} from './solace-message-client.config';
 import {ɵSolaceMessageClient} from './ɵsolace-message-client';
 import {inject, Injector} from '@angular/core';
+import {toBePending} from './testing/matcher/to-be-pending.matcher';
+
+expect.extend({toBePending});
 
 describe('SolaceMessageClient Connect', () => {
 
@@ -36,8 +39,8 @@ describe('SolaceMessageClient Connect', () => {
 
     // Expected connected to the broker.
     expect(sessionFixture.session.connect).toHaveBeenCalledTimes(1);
-    expect(sessionFixture.session.getSessionProperties()).toEqual(jasmine.objectContaining({url: 'url', vpnName: 'vpn'}));
-    await expectAsync(solaceMessageClient.session).toBeResolved();
+    expect(sessionFixture.session.getSessionProperties()).toEqual(expect.objectContaining({url: 'url', vpnName: 'vpn'}));
+    await expect(solaceMessageClient.session).resolves.not.toThrow();
   });
 
   it('should connect with the config passed to `provideSolaceMessageClient`', async () => {
@@ -55,8 +58,8 @@ describe('SolaceMessageClient Connect', () => {
 
     // Expected connected to the broker.
     expect(sessionFixture.session.connect).toHaveBeenCalledTimes(1);
-    expect(sessionFixture.session.getSessionProperties()).toEqual(jasmine.objectContaining({url: 'url', vpnName: 'vpn'}));
-    await expectAsync(solaceMessageClient.session).toBeResolved();
+    expect(sessionFixture.session.getSessionProperties()).toEqual(expect.objectContaining({url: 'url', vpnName: 'vpn'}));
+    await expect(solaceMessageClient.session).resolves.not.toThrow();
   });
 
   it('should connect with the config passed to `provideSolaceMessageClient` (config function)', async () => {
@@ -74,8 +77,8 @@ describe('SolaceMessageClient Connect', () => {
 
     // Expected connected to the broker.
     expect(sessionFixture.session.connect).toHaveBeenCalledTimes(1);
-    expect(sessionFixture.session.getSessionProperties()).toEqual(jasmine.objectContaining({url: 'url', vpnName: 'vpn'}));
-    await expectAsync(solaceMessageClient.session).toBeResolved();
+    expect(sessionFixture.session.getSessionProperties()).toEqual(expect.objectContaining({url: 'url', vpnName: 'vpn'}));
+    await expect(solaceMessageClient.session).resolves.not.toThrow();
   });
 
   it('should invoke config function passed to `provideSolaceMessageClient` in injection context', async () => {
@@ -117,7 +120,7 @@ describe('SolaceMessageClient Connect', () => {
 
     // Expect not connected to the broker yet.
     expect(sessionFixture.session.connect).not.toHaveBeenCalled();
-    await expectAsync(solaceMessageClient.session).toBePending();
+    await expect(solaceMessageClient.session).toBePending();
 
     // Provide config.
     config$.next({url: 'url', vpnName: 'vpn'});
@@ -125,8 +128,8 @@ describe('SolaceMessageClient Connect', () => {
 
     // Expect connected to the broker.
     expect(sessionFixture.session.connect).toHaveBeenCalledTimes(1);
-    expect(sessionFixture.session.getSessionProperties()).toEqual(jasmine.objectContaining({url: 'url', vpnName: 'vpn'}));
-    await expectAsync(solaceMessageClient.session).toBeResolved();
+    expect(sessionFixture.session.getSessionProperties()).toEqual(expect.objectContaining({url: 'url', vpnName: 'vpn'}));
+    await expect(solaceMessageClient.session).resolves.not.toThrow();
   });
 
   it('should reject the Session Promise when the connect attempt fails', async () => {
@@ -139,11 +142,14 @@ describe('SolaceMessageClient Connect', () => {
     });
 
     const solaceMessageClient = TestBed.inject(SolaceMessageClient);
-    await sessionFixture.simulateEvent(SessionEventCode.CONNECT_FAILED_ERROR);
 
-    await expectAsync(solaceMessageClient.session).toBeRejected();
+    await Promise.all([
+      sessionFixture.simulateEvent(SessionEventCode.CONNECT_FAILED_ERROR),
+      expect(solaceMessageClient.session).rejects.toThrow(),
+    ]);
+
     expect(sessionFixture.session.connect).toHaveBeenCalledTimes(1);
-    expect(sessionFixture.sessionProvider.provide).toHaveBeenCalledWith(jasmine.objectContaining({url: 'url', vpnName: 'vpn'}));
+    expect(sessionFixture.sessionProvider.provide).toHaveBeenCalledWith(expect.objectContaining({url: 'url', vpnName: 'vpn'}));
   });
 
   it('should buffer interaction until connected to the broker', async () => {
@@ -171,7 +177,7 @@ describe('SolaceMessageClient Connect', () => {
     await firstValueFrom(timer(500));
 
     // Expect not published the message yet.
-    await expectAsync(whenPublished).toBePending();
+    await expect(whenPublished).toBePending();
 
     // Simulate connected and subscribed.
     config$.next({url: 'url', vpnName: 'vpn'});
@@ -179,7 +185,7 @@ describe('SolaceMessageClient Connect', () => {
     await sessionFixture.simulateEvent(SessionEventCode.SUBSCRIPTION_OK, sessionSubscribeCaptor.correlationKey);
 
     // Expect the message to be published.
-    await expectAsync(whenPublished).toBeResolved();
+    await expect(whenPublished).resolves.not.toThrow();
 
     // Simulate receiving a message from the broker.
     const message = createTopicMessage('topic');
@@ -205,21 +211,21 @@ describe('SolaceMessageClient Connect', () => {
     await sessionFixture.simulateEvent(SessionEventCode.UP_NOTICE);
 
     // Expect session.
-    await expectAsync(solaceMessageClient.session).toBeResolved();
+    await expect(solaceMessageClient.session).resolves.not.toThrow();
 
     // Dispose message client.
     await solaceMessageClient.dispose();
 
     // Expect session to be rejected.
-    await expectAsync(solaceMessageClient.session).toBeRejected();
+    await expect(solaceMessageClient.session).rejects.toThrow();
 
     // Expect sending message to be rejected.
-    await expectAsync(solaceMessageClient.publish('topic')).toBeRejected();
+    await expect(solaceMessageClient.publish('topic')).rejects.toThrow();
 
     // Expect subscribing for messages to error.
     const captor = new ObserveCaptor<MessageEnvelope>();
     solaceMessageClient.observe$('topic').subscribe(captor);
     await captor.waitUntilCompletedOrErrored();
-    expect(captor.hasErrored()).toBeTrue();
+    expect(captor.hasErrored()).toBe(true);
   });
 });

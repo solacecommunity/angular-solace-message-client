@@ -21,29 +21,50 @@
           },
           "defaultConfiguration": "production"
         },
-        "test": {
-          "builder": "@angular/build:karma",
+        "test-build": {
+          "builder": "@angular/build:application",
           "options": {
             "tsConfig": "projects/solace-message-client/tsconfig.spec.json",
-            "karmaConfig": "projects/solace-message-client/karma.conf.js",
+            "inlineStyleLanguage": "scss"
+          },
+          "configurations": {
+            "zone": {
+              "polyfills": [
+                "zone.js",
+                "zone.js/testing"
+              ]
+            }
+          }
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "buildTarget": ":test-build",
+            "runnerConfig": "projects/solace-message-client/vitest.config.ts",
+            "browsers": ["chromium"],
+            "browserViewport": "1920x1200",
             "exclude": [
               "**/*.zone.spec.ts"
             ],
-            "inlineStyleLanguage": "scss"
+            "coverageReporters": [
+              "html",
+              "text-summary"
+            ]
           }
         },
         "test-zone": {
-          "builder": "@angular/build:karma",
+          "builder": "@angular/build:unit-test",
           "options": {
-            "tsConfig": "projects/solace-message-client/tsconfig.spec.json",
-            "karmaConfig": "projects/solace-message-client/karma.conf.js",
+            "buildTarget": ":test-build:zone",
+            "runnerConfig": "projects/solace-message-client/vitest.config.ts",
+            "browsers": ["chromium"],
+            "browserViewport": "1920x1200",
             "include": [
               "**/*.zone.spec.ts"
             ],
-            "inlineStyleLanguage": "scss",
-            "polyfills": [
-              "zone.js",
-              "zone.js/testing"
+            "coverageReporters": [
+              "html",
+              "text-summary"
             ]
           }
         },

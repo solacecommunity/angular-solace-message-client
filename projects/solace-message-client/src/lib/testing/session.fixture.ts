@@ -5,6 +5,7 @@ import {QueueBrowserFixture} from './queue-browser.fixture';
 import {SendRequestFixture} from './send-request.fixture';
 import {noop} from 'rxjs';
 import {SolaceSessionProvider} from '../solace-session-provider';
+import type {Mocked} from 'vitest';
 
 /**
  * Fixture for a Solace {@link Session} to simulate events and messages and to stub functionality.
@@ -13,52 +14,67 @@ export class SessionFixture {
 
   private _callbacks = new Map<SessionEventCode, (event: any) => void>();
 
-  public session: jasmine.SpyObj<Session>;
+  public session: Mocked<Session>;
   public messageConsumerFixture: MessageConsumerFixture;
   public queueBrowserFixture: QueueBrowserFixture;
   public sendRequestFixture: SendRequestFixture;
   /**
    * Spies for calls to {@link SolaceSessionProvider#provide}.
    */
-  public sessionProvider: jasmine.SpyObj<SolaceSessionProvider>;
+  public sessionProvider: Mocked<SolaceSessionProvider>;
   /**
    * Session properties passed to {@link SolaceSessionProvider#provide}.
    */
   public sessionProperties: SessionProperties | undefined;
 
   constructor() {
-    this.session = jasmine.createSpyObj<Session>('Session', ['on', 'connect', 'subscribe', 'unsubscribe', 'send', 'dispose', 'disconnect', 'createMessageConsumer', 'createQueueBrowser', 'sendRequest', 'sendReply', 'updateAuthenticationOnReconnect', 'getSessionProperties']);
+    this.session = {
+      on: vi.fn<Session['on']>(),
+      connect: vi.fn<Session['connect']>(),
+      subscribe: vi.fn<Session['subscribe']>(),
+      unsubscribe: vi.fn<Session['unsubscribe']>(),
+      send: vi.fn<Session['send']>(),
+      dispose: vi.fn<Session['dispose']>(),
+      disconnect: vi.fn<Session['disconnect']>(),
+      createMessageConsumer: vi.fn<Session['createMessageConsumer']>(),
+      createQueueBrowser: vi.fn<Session['createQueueBrowser']>(),
+      sendRequest: vi.fn<Session['sendRequest']>(),
+      sendReply: vi.fn<Session['sendReply']>(),
+      updateAuthenticationOnReconnect: vi.fn<Session['updateAuthenticationOnReconnect']>(),
+      getSessionProperties: vi.fn<Session['getSessionProperties']>(),
+    } as unknown as Mocked<Session>;
 
-    this.sessionProvider = jasmine.createSpyObj<SolaceSessionProvider>('SolaceSessionProvider', ['provide']);
-    this.sessionProvider.provide.and.callFake((properties: SessionProperties) => {
-      this.sessionProperties = properties;
-      return this.session;
-    });
+    this.sessionProvider = {
+      provide: vi.fn<SolaceSessionProvider['provide']>(properties => {
+        this.sessionProperties = properties;
+        return this.session;
+      }),
+    };
 
     this.messageConsumerFixture = new MessageConsumerFixture(this.session);
     this.queueBrowserFixture = new QueueBrowserFixture(this.session);
     this.sendRequestFixture = new SendRequestFixture(this.session);
 
     // Capture session callbacks.
-    this.session.on.and.callFake((eventCode: SessionEventCode, callback: (event: any) => void): Session => {
-      this._callbacks.set(eventCode, callback);
+    this.session.on.mockImplementation((eventCode: SessionEventCode, callback) => {
+      this._callbacks.set(eventCode, callback as (event: any) => void);
       return this.session;
     });
 
     // Fire 'DISCONNECTED' event when invoking 'disconnect'
-    this.session.disconnect.and.callFake(() => {
+    this.session.disconnect.mockImplementation(() => {
       return void this.simulateEvent(SessionEventCode.DISCONNECTED);
     });
 
     // Provide session properties.
-    this.session.getSessionProperties.and.callFake(() => this.sessionProperties!);
+    this.session.getSessionProperties.mockImplementation(() => this.sessionProperties!);
   }
 
   /**
    * Disables the automatic firing of 'SessionEventCode.DISCONNECTED' event when calling 'disconnect'.
    */
   public disableFiringDownEventOnDisconnect(): void {
-    this.session.disconnect.and.callFake(noop);
+    this.session.disconnect.mockImplementation(noop);
   }
 
   /**
@@ -91,9 +107,9 @@ export class SessionFixture {
    */
   public installSessionSubscribeCaptor(): SessionSubscribeCaptor {
     const captor = new SessionSubscribeCaptor();
-    this.session.subscribe.and.callFake((topic: Destination, requestConfirmation: boolean, correlationKey: string | object | undefined, _requestTimeout: number) => {
+    this.session.subscribe.mockImplementation((topic, _requestConfirmation, correlationKey) => {
       captor.topic = topic.getName();
-      captor.correlationKey = correlationKey;
+      captor.correlationKey = correlationKey ?? undefined;
     });
     return captor;
   }
@@ -103,9 +119,9 @@ export class SessionFixture {
    */
   public installSessionUnsubscribeCaptor(): SessionSubscribeCaptor {
     const captor = new SessionSubscribeCaptor();
-    this.session.unsubscribe.and.callFake((topic: Destination, requestConfirmation: boolean, correlationKey: string | object | undefined, _requestTimeout: number) => {
+    this.session.unsubscribe.mockImplementation((topic, _requestConfirmation, correlationKey) => {
       captor.topic = topic.getName();
-      captor.correlationKey = correlationKey;
+      captor.correlationKey = correlationKey ?? undefined;
     });
     return captor;
   }
@@ -115,7 +131,7 @@ export class SessionFixture {
    */
   public installSessionSendCaptor(): SessionSendCaptor {
     const captor = new SessionSendCaptor();
-    this.session.send.and.callFake((message: Message) => {
+    this.session.send.mockImplementation(message => {
       captor.message = message;
       captor.destination = message.getDestination()!;
       captor.type = message.getType();

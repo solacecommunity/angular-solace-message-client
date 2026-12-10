@@ -37,13 +37,13 @@ describe('Multi Environment Configuration', () => {
     const solaceMessageClient1 = environment1.get(SolaceMessageClient);
     await sessionFixture1.simulateEvent(SessionEventCode.UP_NOTICE);
     expect(sessionFixture1.session.connect).toHaveBeenCalledTimes(1);
-    expect(sessionFixture1.session.getSessionProperties()).toEqual(jasmine.objectContaining({url: 'url1', vpnName: 'vpn1'}));
+    expect(sessionFixture1.session.getSessionProperties()).toEqual(expect.objectContaining({url: 'url1', vpnName: 'vpn1'}));
 
     // Inject SolaceMessageClient 2.
     const solaceMessageClient2 = environment2.get(SolaceMessageClient);
     await sessionFixture2.simulateEvent(SessionEventCode.UP_NOTICE);
     expect(sessionFixture2.session.connect).toHaveBeenCalledTimes(1);
-    expect(sessionFixture2.session.getSessionProperties()).toEqual(jasmine.objectContaining({url: 'url2', vpnName: 'vpn2'}));
+    expect(sessionFixture2.session.getSessionProperties()).toEqual(expect.objectContaining({url: 'url2', vpnName: 'vpn2'}));
 
     // Expect different clients and sessions.
     expect(solaceMessageClient1).not.toBe(solaceMessageClient2);
@@ -58,7 +58,7 @@ describe('Multi Environment Configuration', () => {
     // Expect session 1 to be destroyed.
     expect(sessionFixture1.session.dispose).toHaveBeenCalled();
     expect(sessionFixture2.session.dispose).not.toHaveBeenCalled();
-    sessionFixture1.session.dispose.calls.reset();
+    sessionFixture1.session.dispose.mockClear();
 
     // Destroy environment 2.
     environment2.destroy();
@@ -100,7 +100,7 @@ describe('Multi Environment Configuration', () => {
     // Connect to the broker.
     runInInjectionContext(childEnvironment, () => inject(SolaceMessageClient));
     await drainMicrotaskQueue();
-    expect(sessionFixture.sessionProvider.provide).toHaveBeenCalledWith(jasmine.objectContaining({url: 'url', vpnName: 'vpn'}));
+    expect(sessionFixture.sessionProvider.provide).toHaveBeenCalledWith(expect.objectContaining({url: 'url', vpnName: 'vpn'}));
   });
 
   it('should provide default `LogLevel`', async () => {

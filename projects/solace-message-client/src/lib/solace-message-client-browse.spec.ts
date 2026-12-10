@@ -12,8 +12,8 @@ describe('SolaceMessageClient - Browse', () => {
   beforeEach(() => initSolclientFactory());
 
   beforeEach(() => {
-    spyOn(console, 'warn').and.callThrough();
-    spyOn(console, 'error').and.callThrough();
+    vi.spyOn(console, 'warn');
+    vi.spyOn(console, 'error');
   });
 
   it('should connect to a queue if passing a queue \'string\' literal', async () => {
@@ -102,9 +102,9 @@ describe('SolaceMessageClient - Browse', () => {
     await queueBrowserFixture.simulateMessage(msg3);
 
     expect(messageCaptor.getValues()).toEqual([
-      jasmine.objectContaining<MessageEnvelope>({message: msg1}),
-      jasmine.objectContaining<MessageEnvelope>({message: msg2}),
-      jasmine.objectContaining<MessageEnvelope>({message: msg3}),
+      expect.objectContaining({message: msg1}),
+      expect.objectContaining({message: msg2}),
+      expect.objectContaining({message: msg3}),
     ]);
   });
 
@@ -158,7 +158,7 @@ describe('SolaceMessageClient - Browse', () => {
     await queueBrowserFixture.simulateEvent(QueueBrowserEventName.CONNECT_FAILED_ERROR, createOperationError());
 
     // Expect the Observable to error
-    expect(messageCaptor.hasErrored()).toBeTrue();
+    expect(messageCaptor.hasErrored()).toBe(true);
 
     // Expect to disconnect from the broker
     expect(queueBrowserFixture.queueBrowser.stop).toHaveBeenCalledTimes(1);
@@ -192,7 +192,7 @@ describe('SolaceMessageClient - Browse', () => {
     await queueBrowserFixture.simulateEvent(QueueBrowserEventName.DOWN, createOperationError());
 
     // Expect the Observable to complete
-    expect(messageCaptor.hasCompleted()).toBeTrue();
+    expect(messageCaptor.hasCompleted()).toBe(true);
   });
 
   it('should provide headers contained in the message', async () => {
@@ -225,7 +225,7 @@ describe('SolaceMessageClient - Browse', () => {
     await queueBrowserFixture.simulateMessage(message);
 
     // Expect headers to be contained in the envelope
-    expect(messageCaptor.getValues()).toEqual([jasmine.objectContaining<MessageEnvelope>({
+    expect(messageCaptor.getValues()).toEqual([expect.objectContaining({
       message: message,
       headers: new Map()
         .set('key1', 'value')

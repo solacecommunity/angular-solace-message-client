@@ -9,14 +9,17 @@ import {createTopicMessage, drainMicrotaskQueue, initSolclientFactory} from './t
 import {provideSession} from './testing/session-provider';
 import {provideSolaceMessageClient} from './solace-message-client.provider';
 import {ɵSolaceMessageClient} from './ɵsolace-message-client';
+import {toBePending} from './testing/matcher/to-be-pending.matcher';
+
+expect.extend({toBePending});
 
 describe('SolaceMessageClient', () => {
 
   beforeEach(() => initSolclientFactory());
 
   beforeEach(() => {
-    spyOn(console, 'warn');
-    spyOn(console, 'error');
+    vi.spyOn(console, 'warn').mockReturnValue(undefined);
+    vi.spyOn(console, 'error').mockReturnValue(undefined);
   });
 
   it('should not eagerly construct `SolaceMessageClient`', async () => {
@@ -39,7 +42,7 @@ describe('SolaceMessageClient', () => {
         },
       ],
     });
-    expect(() => TestBed.createComponent(SpecComponent)).not.toThrowError();
+    expect(() => TestBed.createComponent(SpecComponent)).not.toThrow();
   });
 
   it('should reject the Session Promise when the connect attempt fails', async () => {
@@ -51,11 +54,15 @@ describe('SolaceMessageClient', () => {
       ],
     });
     const solaceMessageClient = TestBed.inject(SolaceMessageClient);
-    await sessionFixture.simulateEvent(SessionEventCode.CONNECT_FAILED_ERROR);
 
-    await expectAsync(solaceMessageClient.session).toBeRejected();
+    // TODO: do we need a comment here? Rejection happens before the assertion is reached, simulate error and assert at the same time
+    await Promise.all([
+      sessionFixture.simulateEvent(SessionEventCode.CONNECT_FAILED_ERROR),
+      expect(solaceMessageClient.session).rejects.toThrow(),
+    ]);
+
     expect(sessionFixture.session.connect).toHaveBeenCalledTimes(1);
-    expect(sessionFixture.sessionProvider.provide).toHaveBeenCalledWith(jasmine.objectContaining({url: 'url', vpnName: 'vpn'}));
+    expect(sessionFixture.sessionProvider.provide).toHaveBeenCalledWith(expect.objectContaining({url: 'url', vpnName: 'vpn'}));
   });
 
   it('should create a single subscription per topic on the Solace session', async () => {
@@ -76,10 +83,9 @@ describe('SolaceMessageClient', () => {
     await drainMicrotaskQueue();
 
     expect(sessionSubscribeCaptor.correlationKey).toBeDefined();
-    expect(sessionFixture.session.subscribe).toHaveBeenCalledTimes(1);
-    expect(sessionFixture.session.subscribe).toHaveBeenCalledWith(jasmine.objectContaining({name: 'topic-1'}), true /* requestConfirmation */, sessionSubscribeCaptor.correlationKey /* correlationKey */, undefined /* requestTimeout */);
+    expect(sessionFixture.session.subscribe).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({name: 'topic-1'}), true /* requestConfirmation */, sessionSubscribeCaptor.correlationKey /* correlationKey */, undefined /* requestTimeout */);
     await sessionFixture.simulateEvent(SessionEventCode.SUBSCRIPTION_OK, sessionSubscribeCaptor.correlationKey);
-    sessionFixture.session.subscribe.calls.reset();
+    sessionFixture.session.subscribe.mockClear();
     sessionSubscribeCaptor.reset();
 
     // Subscribe again to topic-1
@@ -88,7 +94,7 @@ describe('SolaceMessageClient', () => {
 
     expect(sessionSubscribeCaptor.correlationKey).toBeUndefined();
     expect(sessionFixture.session.subscribe).toHaveBeenCalledTimes(0);
-    sessionFixture.session.subscribe.calls.reset();
+    sessionFixture.session.subscribe.mockClear();
     sessionSubscribeCaptor.reset();
 
     // Subscribe again to topic-1
@@ -97,7 +103,7 @@ describe('SolaceMessageClient', () => {
 
     expect(sessionSubscribeCaptor.correlationKey).toBeUndefined();
     expect(sessionFixture.session.subscribe).toHaveBeenCalledTimes(0);
-    sessionFixture.session.subscribe.calls.reset();
+    sessionFixture.session.subscribe.mockClear();
     sessionSubscribeCaptor.reset();
 
     // Subscribe to topic-2
@@ -105,10 +111,9 @@ describe('SolaceMessageClient', () => {
     await drainMicrotaskQueue();
 
     expect(sessionSubscribeCaptor.correlationKey).toBeDefined();
-    expect(sessionFixture.session.subscribe).toHaveBeenCalledTimes(1);
-    expect(sessionFixture.session.subscribe).toHaveBeenCalledWith(jasmine.objectContaining({name: 'topic-2'}), true /* requestConfirmation */, sessionSubscribeCaptor.correlationKey /* correlationKey */, undefined /* requestTimeout */);
+    expect(sessionFixture.session.subscribe).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({name: 'topic-2'}), true /* requestConfirmation */, sessionSubscribeCaptor.correlationKey /* correlationKey */, undefined /* requestTimeout */);
     await sessionFixture.simulateEvent(SessionEventCode.SUBSCRIPTION_OK, sessionSubscribeCaptor.correlationKey);
-    sessionFixture.session.subscribe.calls.reset();
+    sessionFixture.session.subscribe.mockClear();
     sessionSubscribeCaptor.reset();
 
     // Unsubscribe from topic-1 (subscription 1)
@@ -125,18 +130,16 @@ describe('SolaceMessageClient', () => {
     subscription2.unsubscribe();
     await drainMicrotaskQueue();
     expect(sessionUnsubscribeCaptor.correlationKey).toBeDefined();
-    expect(sessionFixture.session.unsubscribe).toHaveBeenCalledTimes(1);
-    expect(sessionFixture.session.unsubscribe).toHaveBeenCalledWith(jasmine.objectContaining({name: 'topic-1'}), true /* requestConfirmation */, sessionUnsubscribeCaptor.correlationKey /* correlationKey */, undefined /* requestTimeout */);
+    expect(sessionFixture.session.unsubscribe).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({name: 'topic-1'}), true /* requestConfirmation */, sessionUnsubscribeCaptor.correlationKey /* correlationKey */, undefined /* requestTimeout */);
     await sessionFixture.simulateEvent(SessionEventCode.SUBSCRIPTION_OK, sessionUnsubscribeCaptor.correlationKey);
-    sessionFixture.session.unsubscribe.calls.reset();
+    sessionFixture.session.unsubscribe.mockClear();
     sessionUnsubscribeCaptor.reset();
 
     // Unsubscribe from topic-2 (subscription 4)
     subscription4.unsubscribe();
     await drainMicrotaskQueue();
     expect(sessionUnsubscribeCaptor.correlationKey).toBeDefined();
-    expect(sessionFixture.session.unsubscribe).toHaveBeenCalledTimes(1);
-    expect(sessionFixture.session.unsubscribe).toHaveBeenCalledWith(jasmine.objectContaining({name: 'topic-2'}), true /* requestConfirmation */, sessionUnsubscribeCaptor.correlationKey /* correlationKey */, undefined /* requestTimeout */);
+    expect(sessionFixture.session.unsubscribe).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({name: 'topic-2'}), true /* requestConfirmation */, sessionUnsubscribeCaptor.correlationKey /* correlationKey */, undefined /* requestTimeout */);
     await sessionFixture.simulateEvent(SessionEventCode.SUBSCRIPTION_OK, sessionUnsubscribeCaptor.correlationKey);
   });
 
@@ -157,8 +160,7 @@ describe('SolaceMessageClient', () => {
     await drainMicrotaskQueue();
 
     expect(sessionSubscribeCaptor.correlationKey).toBeDefined();
-    expect(sessionFixture.session.subscribe).toHaveBeenCalledTimes(1);
-    expect(sessionFixture.session.subscribe).toHaveBeenCalledWith(jasmine.objectContaining({name: 'topic'}), true /* requestConfirmation */, sessionSubscribeCaptor.correlationKey /* correlationKey */, undefined /* requestTimeout */);
+    expect(sessionFixture.session.subscribe).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({name: 'topic'}), true /* requestConfirmation */, sessionSubscribeCaptor.correlationKey /* correlationKey */, undefined /* requestTimeout */);
 
     // Simulate the subscription to fail
     await sessionFixture.simulateEvent(SessionEventCode.SUBSCRIPTION_ERROR, sessionSubscribeCaptor.correlationKey);
@@ -191,18 +193,17 @@ describe('SolaceMessageClient', () => {
     await drainMicrotaskQueue();
 
     expect(sessionSubscribeCaptor.correlationKey).toBeDefined();
-    expect(sessionFixture.session.subscribe).toHaveBeenCalledTimes(1);
-    expect(sessionFixture.session.subscribe).toHaveBeenCalledWith(jasmine.objectContaining({name: 'topic'}), true /* requestConfirmation */, sessionSubscribeCaptor.correlationKey /* correlationKey */, undefined /* requestTimeout */);
+    expect(sessionFixture.session.subscribe).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({name: 'topic'}), true /* requestConfirmation */, sessionSubscribeCaptor.correlationKey /* correlationKey */, undefined /* requestTimeout */);
 
     // Simulate the subscription to error
     await sessionFixture.simulateEvent(SessionEventCode.SUBSCRIPTION_ERROR, sessionSubscribeCaptor.correlationKey);
     expect(sessionFixture.session.unsubscribe).toHaveBeenCalledTimes(0);
-    expect(observeCaptor.hasErrored()).toBeTrue();
+    expect(observeCaptor.hasErrored()).toBe(true);
 
     // Reset mock invocations
     sessionSubscribeCaptor.reset();
-    sessionFixture.session.subscribe.calls.reset();
-    sessionFixture.session.unsubscribe.calls.reset();
+    sessionFixture.session.subscribe.mockClear();
+    sessionFixture.session.unsubscribe.mockClear();
 
     // Subscribe to the topic anew
     const subscription = solaceMessageClient.observe$('topic').subscribe();
@@ -210,20 +211,18 @@ describe('SolaceMessageClient', () => {
 
     // Expect the SolaceMessageClient to invoke subscribe on the Solace session for that topic
     expect(sessionSubscribeCaptor.correlationKey).toBeDefined();
-    expect(sessionFixture.session.subscribe).toHaveBeenCalledTimes(1);
-    expect(sessionFixture.session.subscribe).toHaveBeenCalledWith(jasmine.objectContaining({name: 'topic'}), true /* requestConfirmation */, sessionSubscribeCaptor.correlationKey /* correlationKey */, undefined /* requestTimeout */);
+    expect(sessionFixture.session.subscribe).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({name: 'topic'}), true /* requestConfirmation */, sessionSubscribeCaptor.correlationKey /* correlationKey */, undefined /* requestTimeout */);
 
     // Simulate the subscription to succeed
     await sessionFixture.simulateEvent(SessionEventCode.SUBSCRIPTION_OK, sessionSubscribeCaptor.correlationKey);
     expect(sessionFixture.session.unsubscribe).toHaveBeenCalledTimes(0);
-    sessionFixture.session.unsubscribe.calls.reset();
+    sessionFixture.session.unsubscribe.mockClear();
 
     // Unsubscribe from the topic
     subscription.unsubscribe();
     await drainMicrotaskQueue();
     expect(sessionUnsubscribeCaptor.correlationKey).toBeDefined();
-    expect(sessionFixture.session.unsubscribe).toHaveBeenCalledTimes(1);
-    expect(sessionFixture.session.unsubscribe).toHaveBeenCalledWith(jasmine.objectContaining({name: 'topic'}), true /* requestConfirmation */, sessionUnsubscribeCaptor.correlationKey, undefined /* requestTimeout */);
+    expect(sessionFixture.session.unsubscribe).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({name: 'topic'}), true /* requestConfirmation */, sessionUnsubscribeCaptor.correlationKey, undefined /* requestTimeout */);
     await sessionFixture.simulateEvent(SessionEventCode.SUBSCRIPTION_OK, sessionUnsubscribeCaptor.correlationKey);
   });
 
@@ -267,8 +266,7 @@ describe('SolaceMessageClient', () => {
     wildcardSubscription.unsubscribe();
     await drainMicrotaskQueue();
     expect(sessionUnsubscribeCaptor.correlationKey).toBeDefined();
-    expect(sessionFixture.session.unsubscribe).toHaveBeenCalledTimes(1);
-    expect(sessionFixture.session.unsubscribe).toHaveBeenCalledWith(jasmine.objectContaining({name: 'myhome/*/temperature'}), true /* requestConfirmation */, sessionUnsubscribeCaptor.correlationKey, undefined /* requestTimeout */);
+    expect(sessionFixture.session.unsubscribe).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({name: 'myhome/*/temperature'}), true /* requestConfirmation */, sessionUnsubscribeCaptor.correlationKey, undefined /* requestTimeout */);
     await sessionFixture.simulateEvent(SessionEventCode.SUBSCRIPTION_OK, sessionUnsubscribeCaptor.correlationKey);
     sessionUnsubscribeCaptor.reset();
 
@@ -280,14 +278,13 @@ describe('SolaceMessageClient', () => {
 
     observeCaptor1.reset();
     observeCaptor2.reset();
-    sessionFixture.session.unsubscribe.calls.reset();
+    sessionFixture.session.unsubscribe.mockClear();
 
     // Unsubscribe exact subscription
     exactSubscription.unsubscribe();
     await drainMicrotaskQueue();
     expect(sessionUnsubscribeCaptor.correlationKey).toBeDefined();
-    expect(sessionFixture.session.unsubscribe).toHaveBeenCalledTimes(1);
-    expect(sessionFixture.session.unsubscribe).toHaveBeenCalledWith(jasmine.objectContaining({name: 'myhome/livingroom/temperature'}), true /* requestConfirmation */, sessionUnsubscribeCaptor.correlationKey, undefined /* requestTimeout */);
+    expect(sessionFixture.session.unsubscribe).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({name: 'myhome/livingroom/temperature'}), true /* requestConfirmation */, sessionUnsubscribeCaptor.correlationKey, undefined /* requestTimeout */);
     await sessionFixture.simulateEvent(SessionEventCode.SUBSCRIPTION_OK, sessionUnsubscribeCaptor.correlationKey);
     sessionSubscribeCaptor.reset();
 
@@ -612,8 +609,8 @@ describe('SolaceMessageClient', () => {
     message.setSdtContainer(SDTField.create(SDTFieldType.STRING, '20°C'));
 
     await sessionFixture.simulateMessage(message);
-    expect(observeCaptor1.getValues()).toEqual([jasmine.objectContaining({message, params: new Map().set('room', 'livingroom')})]);
-    expect(observeCaptor2.getValues()).toEqual([jasmine.objectContaining({message, params: new Map().set('room', 'livingroom').set('measurement', 'temperature')})]);
+    expect(observeCaptor1.getValues()).toEqual([expect.objectContaining({message, params: new Map().set('room', 'livingroom')})]);
+    expect(observeCaptor2.getValues()).toEqual([expect.objectContaining({message, params: new Map().set('room', 'livingroom').set('measurement', 'temperature')})]);
     expect(observeCaptor3.getValues()).toEqual([['20°C', new Map().set('room', 'livingroom'), message]]);
   });
 
@@ -630,25 +627,23 @@ describe('SolaceMessageClient', () => {
     await sessionFixture.simulateEvent(SessionEventCode.UP_NOTICE);
 
     // Subscribe to topic
-    const onSubscribedCallback1 = jasmine.createSpy('onSubscribed');
+    const onSubscribedCallback1 = vi.fn().mockName('onSubscribed');
     solaceMessageClient.observe$('topic', {onSubscribed: onSubscribedCallback1}).subscribe();
     await drainMicrotaskQueue();
 
     // Expect `onSubscribed` callback to be invoked after the receipt of `SUBSCRIPTION_OK` event
     expect(onSubscribedCallback1).toHaveBeenCalledTimes(0);
     await sessionFixture.simulateEvent(SessionEventCode.SUBSCRIPTION_OK, sessionSubscribeCaptor.correlationKey);
-    expect(onSubscribedCallback1).toHaveBeenCalledTimes(1);
-    expect(onSubscribedCallback1).toHaveBeenCalledWith();
+    expect(onSubscribedCallback1).toHaveBeenCalledExactlyOnceWith();
     sessionSubscribeCaptor.reset();
 
     // Subscribe to topic anew
-    const onSubscribedCallback2 = jasmine.createSpy('onSubscribed');
+    const onSubscribedCallback2 = vi.fn().mockName('onSubscribed');
     solaceMessageClient.observe$('topic', {onSubscribed: onSubscribedCallback2}).subscribe();
     await drainMicrotaskQueue();
 
     // Expect `onSubscribed` callback to be invoked immediately
-    expect(onSubscribedCallback2).toHaveBeenCalledTimes(1);
-    expect(onSubscribedCallback2).toHaveBeenCalledWith();
+    expect(onSubscribedCallback2).toHaveBeenCalledExactlyOnceWith();
   });
 
   it('should not notify when subscription to topic destination failed', async () => {
@@ -665,7 +660,7 @@ describe('SolaceMessageClient', () => {
     await sessionFixture.simulateEvent(SessionEventCode.UP_NOTICE);
 
     // Subscribe to topic
-    const onSubscribedCallback = jasmine.createSpy('onSubscribed');
+    const onSubscribedCallback = vi.fn().mockName('onSubscribed');
     solaceMessageClient.observe$('topic', {onSubscribed: onSubscribedCallback}).subscribe(messageCaptor);
     await drainMicrotaskQueue();
 
@@ -673,7 +668,7 @@ describe('SolaceMessageClient', () => {
     expect(onSubscribedCallback).toHaveBeenCalledTimes(0);
     await sessionFixture.simulateEvent(SessionEventCode.SUBSCRIPTION_ERROR, sessionSubscribeCaptor.correlationKey);
     expect(onSubscribedCallback).toHaveBeenCalledTimes(0);
-    expect(messageCaptor.hasErrored()).toBeTrue();
+    expect(messageCaptor.hasErrored()).toBe(true);
   });
 
   it('should publish a message to a topic', async () => {
@@ -689,7 +684,7 @@ describe('SolaceMessageClient', () => {
     await sessionFixture.simulateEvent(SessionEventCode.UP_NOTICE);
 
     // publish the message to a topic
-    await expectAsync(solaceMessageClient.publish('topic', 'payload')).toBeResolved();
+    await expect(solaceMessageClient.publish('topic', 'payload')).resolves.not.toThrow();
 
     expect(sessionFixture.session.send).toHaveBeenCalledTimes(1);
     expect(sessionSendCaptor.destination!.getName()).toEqual('topic');
@@ -709,7 +704,7 @@ describe('SolaceMessageClient', () => {
     await sessionFixture.simulateEvent(SessionEventCode.UP_NOTICE);
 
     // publish the message to a queue
-    await expectAsync(solaceMessageClient.publish(SolclientFactory.createDurableQueueDestination('queue'), 'payload')).toBeResolved();
+    await expect(solaceMessageClient.publish(SolclientFactory.createDurableQueueDestination('queue'), 'payload')).resolves.not.toThrow();
 
     expect(sessionFixture.session.send).toHaveBeenCalledTimes(1);
     expect(sessionSendCaptor.destination!.getName()).toEqual('queue');
@@ -729,7 +724,7 @@ describe('SolaceMessageClient', () => {
     await sessionFixture.simulateEvent(SessionEventCode.UP_NOTICE);
 
     // publish the message
-    await expectAsync(solaceMessageClient.publish('topic', 'payload')).toBeResolved();
+    await expect(solaceMessageClient.publish('topic', 'payload')).resolves.not.toThrow();
 
     expect(sessionFixture.session.send).toHaveBeenCalledTimes(1);
     expect(sessionSendCaptor.destination!.getName()).toEqual('topic');
@@ -750,7 +745,7 @@ describe('SolaceMessageClient', () => {
     await sessionFixture.simulateEvent(SessionEventCode.UP_NOTICE);
 
     // publish the message
-    await expectAsync(solaceMessageClient.publish('topic', SDTField.create(SDTFieldType.STRING, 'payload'))).toBeResolved();
+    await expect(solaceMessageClient.publish('topic', SDTField.create(SDTFieldType.STRING, 'payload'))).resolves.not.toThrow();
 
     expect(sessionFixture.session.send).toHaveBeenCalledTimes(1);
     expect(sessionSendCaptor.destination!.getName()).toEqual('topic');
@@ -773,7 +768,7 @@ describe('SolaceMessageClient', () => {
     // publish the message
     const mapContainer = new SDTMapContainer();
     mapContainer.addField('key', SDTFieldType.STRING, 'value');
-    await expectAsync(solaceMessageClient.publish('topic', SDTField.create(SDTFieldType.MAP, mapContainer))).toBeResolved();
+    await expect(solaceMessageClient.publish('topic', SDTField.create(SDTFieldType.MAP, mapContainer))).resolves.not.toThrow();
 
     expect(sessionFixture.session.send).toHaveBeenCalledTimes(1);
     expect(sessionSendCaptor.destination!.getName()).toEqual('topic');
@@ -796,7 +791,7 @@ describe('SolaceMessageClient', () => {
     // publish the message
     const message = SolclientFactory.createMessage();
     message.setCorrelationId('123');
-    await expectAsync(solaceMessageClient.publish('topic', message)).toBeResolved();
+    await expect(solaceMessageClient.publish('topic', message)).resolves.not.toThrow();
 
     expect(sessionFixture.session.send).toHaveBeenCalledTimes(1);
     expect(sessionSendCaptor.destination!.getName()).toEqual('topic');
@@ -820,7 +815,7 @@ describe('SolaceMessageClient', () => {
     // publish the message
     const message = SolclientFactory.createMessage();
     message.setDestination(SolclientFactory.createTopicDestination('message-topic'));
-    await expectAsync(solaceMessageClient.publish('publish-topic', message)).toBeResolved();
+    await expect(solaceMessageClient.publish('publish-topic', message)).resolves.not.toThrow();
 
     expect(sessionFixture.session.send).toHaveBeenCalledTimes(1);
     expect(sessionSendCaptor.destination!.getName()).toEqual('publish-topic');
@@ -841,11 +836,11 @@ describe('SolaceMessageClient', () => {
     await sessionFixture.simulateEvent(SessionEventCode.UP_NOTICE);
 
     // publish the message
-    await expectAsync(solaceMessageClient.publish('topic', 'payload', {
+    await expect(solaceMessageClient.publish('topic', 'payload', {
       intercept: msg => {
         msg.setPriority(123);
       },
-    })).toBeResolved();
+    })).resolves.not.toThrow();
 
     expect(sessionFixture.session.send).toHaveBeenCalledTimes(1);
     expect(sessionSendCaptor.destination!.getName()).toEqual('topic');
@@ -866,7 +861,7 @@ describe('SolaceMessageClient', () => {
     await sessionFixture.simulateEvent(SessionEventCode.UP_NOTICE);
 
     // publish the message
-    await expectAsync(solaceMessageClient.publish('topic')).toBeResolved();
+    await expect(solaceMessageClient.publish('topic')).resolves.not.toThrow();
     expect(sessionFixture.session.send).toHaveBeenCalledTimes(1);
     expect(sessionSendCaptor.message!.getDeliveryMode()).toEqual(MessageDeliveryModeType.DIRECT);
   });
@@ -891,20 +886,20 @@ describe('SolaceMessageClient', () => {
     };
 
     // publish binary message
-    await expectAsync(solaceMessageClient.publish('topic', 'blubber', publishOptions)).toBeResolved();
+    await expect(solaceMessageClient.publish('topic', 'blubber', publishOptions)).resolves.not.toThrow();
     expect(sessionFixture.session.send).toHaveBeenCalledTimes(1);
     expect(sessionSendCaptor.message!.getDeliveryMode()).toEqual(MessageDeliveryModeType.DIRECT);
-    expect(sessionSendCaptor.message!.isDMQEligible()).toBeTrue();
+    expect(sessionSendCaptor.message!.isDMQEligible()).toBe(true);
     expect(sessionSendCaptor.message!.getCorrelationId()).toEqual('123');
     expect(sessionSendCaptor.message!.getPriority()).toEqual(123);
     expect(sessionSendCaptor.message!.getTimeToLive()).toEqual(123);
 
     // publish a Solace message
-    sessionFixture.session.send.calls.reset();
-    await expectAsync(solaceMessageClient.publish('topic', SolclientFactory.createMessage(), publishOptions)).toBeResolved();
+    sessionFixture.session.send.mockClear();
+    await expect(solaceMessageClient.publish('topic', SolclientFactory.createMessage(), publishOptions)).resolves.not.toThrow();
     expect(sessionFixture.session.send).toHaveBeenCalledTimes(1);
     expect(sessionSendCaptor.message!.getDeliveryMode()).toEqual(MessageDeliveryModeType.DIRECT);
-    expect(sessionSendCaptor.message!.isDMQEligible()).toBeTrue();
+    expect(sessionSendCaptor.message!.isDMQEligible()).toBe(true);
     expect(sessionSendCaptor.message!.getCorrelationId()).toEqual('123');
     expect(sessionSendCaptor.message!.getPriority()).toEqual(123);
     expect(sessionSendCaptor.message!.getTimeToLive()).toEqual(123);
@@ -934,7 +929,7 @@ describe('SolaceMessageClient', () => {
     await sessionFixture.simulateMessage(message);
 
     await observeCaptor.waitUntilEmitCount(1);
-    expect<[string, Params, Message]>(observeCaptor.getValues()).toEqual([['textual-payload', new Map().set('room', 'kitchen'), message]]);
+    expect<[string, Params, Message][]>(observeCaptor.getValues()).toEqual([['textual-payload', new Map().set('room', 'kitchen'), message]]);
   });
 
   it('should map a binary message into its binary representation', async () => {
@@ -962,7 +957,7 @@ describe('SolaceMessageClient', () => {
     message.setBinaryAttachment('binary');
     await sessionFixture.simulateMessage(message);
 
-    expect<[string, Params, Message]>(observeCaptor.getValues()).toEqual([['binary', new Map().set('room', 'kitchen'), message]]);
+    expect<[string, Params, Message][]>(observeCaptor.getValues()).toEqual([['binary', new Map().set('room', 'kitchen'), message]]);
   });
 
   it('should complete subscription Observables when disconnecting from the broker', async () => {
@@ -985,7 +980,7 @@ describe('SolaceMessageClient', () => {
     await sessionFixture.simulateEvent(SessionEventCode.SUBSCRIPTION_OK, sessionSubscribeCaptor.correlationKey);
 
     await solaceMessageClient.dispose();
-    expect(observeCaptor.hasCompleted()).toBeTrue();
+    expect(observeCaptor.hasCompleted()).toBe(true);
   });
 
   it('should destroy the Solace session when disconnecting from the broker', async () => {
@@ -1028,7 +1023,7 @@ describe('SolaceMessageClient', () => {
 
     // Assert that we do not unsubscribe from the session upon a session down event. Otherwise, solclientjs would enter an invalid state and crash.
     expect(sessionFixture.session.unsubscribe).toHaveBeenCalledTimes(0);
-    expect(observeCaptor.hasCompleted()).toBeTrue();
+    expect(observeCaptor.hasCompleted()).toBe(true);
   });
 
   it('should not cancel Solace subscriptions nor complete Observables in case of a connection lost while the retry mechanism is in progress', async () => {
@@ -1048,12 +1043,12 @@ describe('SolaceMessageClient', () => {
 
     // Simulate connection interruption
     await sessionFixture.simulateEvent(SessionEventCode.RECONNECTING_NOTICE);
-    sessionFixture.session.subscribe.calls.reset();
+    sessionFixture.session.subscribe.mockClear();
 
     expect(sessionFixture.session.dispose).toHaveBeenCalledTimes(0);
     expect(sessionFixture.session.disconnect).toHaveBeenCalledTimes(0);
     expect(sessionFixture.session.unsubscribe).toHaveBeenCalledTimes(0);
-    expect(observeCaptor.hasCompleted()).toBeFalse();
+    expect(observeCaptor.hasCompleted()).toBe(false);
 
     // Simulate connection reconnected
     await sessionFixture.simulateEvent(SessionEventCode.RECONNECTED_NOTICE);
@@ -1062,7 +1057,7 @@ describe('SolaceMessageClient', () => {
     expect(sessionFixture.session.disconnect).toHaveBeenCalledTimes(0);
     expect(sessionFixture.session.unsubscribe).toHaveBeenCalledTimes(0);
     expect(sessionFixture.session.subscribe).toHaveBeenCalledTimes(0);
-    expect(observeCaptor.hasCompleted()).toBeFalse();
+    expect(observeCaptor.hasCompleted()).toBe(false);
   });
 
   it('should not cancel Solace subscriptions but complete Observables when exceeding the maximal retry count limit upon a connection lost', async () => {
@@ -1083,12 +1078,12 @@ describe('SolaceMessageClient', () => {
 
     // Simulate connection interruption
     await sessionFixture.simulateEvent(SessionEventCode.RECONNECTING_NOTICE);
-    sessionFixture.session.subscribe.calls.reset();
+    sessionFixture.session.subscribe.mockClear();
 
     expect(sessionFixture.session.dispose).toHaveBeenCalledTimes(0);
     expect(sessionFixture.session.disconnect).toHaveBeenCalledTimes(0);
     expect(sessionFixture.session.unsubscribe).toHaveBeenCalledTimes(0);
-    expect(observeCaptor.hasCompleted()).toBeFalse();
+    expect(observeCaptor.hasCompleted()).toBe(false);
 
     // Simulate maximal retry count limit exceeded
     await sessionFixture.simulateEvent(SessionEventCode.DOWN_ERROR);
@@ -1096,7 +1091,7 @@ describe('SolaceMessageClient', () => {
     expect(sessionFixture.session.disconnect).toHaveBeenCalledTimes(0); // not invoked as already disconnected with the router
     expect(sessionFixture.session.dispose).toHaveBeenCalledTimes(1);
     expect(sessionFixture.session.unsubscribe).toHaveBeenCalledTimes(0);
-    expect(observeCaptor.hasCompleted()).toBeTrue();
+    expect(observeCaptor.hasCompleted()).toBe(true);
   });
 
   it(`should dispose the Solace session but not invoke 'solace.session.disconnect()' when the connection goes irreparably down`, async () => {
@@ -1153,11 +1148,11 @@ describe('SolaceMessageClient', () => {
 
     expect(sessionFixture.session.disconnect).toHaveBeenCalledTimes(1);
     expect(sessionFixture.session.dispose).toHaveBeenCalledTimes(0);
-    await expectAsync(whenDisposed).toBePending();
+    await expect(whenDisposed).toBePending();
 
     // Simulate the session to be disconnected
     await sessionFixture.simulateEvent(SessionEventCode.DISCONNECTED);
-    await expectAsync(whenDisposed).toBeResolved();
+    await expect(whenDisposed).resolves.not.toThrow();
     expect(sessionFixture.session.dispose).toHaveBeenCalledTimes(1);
   });
 
@@ -1191,34 +1186,30 @@ describe('SolaceMessageClient', () => {
     await drainMicrotaskQueue();
 
     // expect single call to `session.subscribe` for subscription of `topic-1`
-    expect(sessionFixture.session.subscribe).toHaveBeenCalledTimes(1);
-    expect(sessionFixture.session.subscribe).toHaveBeenCalledWith(jasmine.objectContaining({name: 'topic-1'}), true /* requestConfirmation */, jasmine.any(String), undefined /* requestTimeout */);
-    sessionFixture.session.subscribe.calls.reset();
+    expect(sessionFixture.session.subscribe).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({name: 'topic-1'}), true /* requestConfirmation */, expect.any(String), undefined /* requestTimeout */);
+    sessionFixture.session.subscribe.mockClear();
 
     // simulate confirmation of subscription for topic `topic-1`
     await sessionFixture.simulateEvent(SessionEventCode.SUBSCRIPTION_OK, sessionSubscribeCaptor.correlationKey);
 
     // expect single call to `session.subscribe` for subscription of `topic-2`
-    expect(sessionFixture.session.subscribe).toHaveBeenCalledTimes(1);
-    expect(sessionFixture.session.subscribe).toHaveBeenCalledWith(jasmine.objectContaining({name: 'topic-2'}), true /* requestConfirmation */, jasmine.any(String), undefined /* requestTimeout */);
-    sessionFixture.session.subscribe.calls.reset();
+    expect(sessionFixture.session.subscribe).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({name: 'topic-2'}), true /* requestConfirmation */, expect.any(String), undefined /* requestTimeout */);
+    sessionFixture.session.subscribe.mockClear();
 
     // simulate confirmation of subscription for topic `topic-2`
     await sessionFixture.simulateEvent(SessionEventCode.SUBSCRIPTION_OK, sessionSubscribeCaptor.correlationKey);
 
     // expect single call to `session.subscribe` for subscription of `topic-3`
-    expect(sessionFixture.session.subscribe).toHaveBeenCalledTimes(1);
-    expect(sessionFixture.session.subscribe).toHaveBeenCalledWith(jasmine.objectContaining({name: 'topic-3'}), true /* requestConfirmation */, jasmine.any(String), undefined /* requestTimeout */);
-    sessionFixture.session.subscribe.calls.reset();
+    expect(sessionFixture.session.subscribe).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({name: 'topic-3'}), true /* requestConfirmation */, expect.any(String), undefined /* requestTimeout */);
+    sessionFixture.session.subscribe.mockClear();
 
     // simulate error confirmation of subscription for topic `topic-3`
     await sessionFixture.simulateEvent(SessionEventCode.SUBSCRIPTION_ERROR, sessionSubscribeCaptor.correlationKey);
-    expect(topic3SubscribeCaptor.hasErrored()).toBeTrue();
+    expect(topic3SubscribeCaptor.hasErrored()).toBe(true);
 
     // expect single call to `session.subscribe` for subscription of `topic-4`
-    expect(sessionFixture.session.subscribe).toHaveBeenCalledTimes(1);
-    expect(sessionFixture.session.subscribe).toHaveBeenCalledWith(jasmine.objectContaining({name: 'topic-4'}), true /* requestConfirmation */, jasmine.any(String), undefined /* requestTimeout */);
-    sessionFixture.session.subscribe.calls.reset();
+    expect(sessionFixture.session.subscribe).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({name: 'topic-4'}), true /* requestConfirmation */, expect.any(String), undefined /* requestTimeout */);
+    sessionFixture.session.subscribe.mockClear();
     await drainMicrotaskQueue();
   });
 
@@ -1252,40 +1243,36 @@ describe('SolaceMessageClient', () => {
     await drainMicrotaskQueue();
 
     // expect single call to `session.subscribe` (subscription 1)
-    expect(sessionFixture.session.subscribe).toHaveBeenCalledTimes(1);
-    expect(sessionFixture.session.subscribe).toHaveBeenCalledWith(jasmine.objectContaining({name: 'topic'}), true /* requestConfirmation */, sessionSubscribeCaptor.correlationKey, undefined /* requestTimeout */);
-    sessionFixture.session.subscribe.calls.reset();
-    sessionFixture.session.unsubscribe.calls.reset();
+    expect(sessionFixture.session.subscribe).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({name: 'topic'}), true /* requestConfirmation */, sessionSubscribeCaptor.correlationKey, undefined /* requestTimeout */);
+    sessionFixture.session.subscribe.mockClear();
+    sessionFixture.session.unsubscribe.mockClear();
 
     // simulate confirmation of subscription 1
     await sessionFixture.simulateEvent(SessionEventCode.SUBSCRIPTION_OK, sessionSubscribeCaptor.correlationKey);
 
     // expect single call to `session.unsubscribe` (subscription 1)
     expect(sessionFixture.session.subscribe).toHaveBeenCalledTimes(0);
-    expect(sessionFixture.session.unsubscribe).toHaveBeenCalledTimes(1);
-    expect(sessionFixture.session.unsubscribe).toHaveBeenCalledWith(jasmine.objectContaining({name: 'topic'}), true /* requestConfirmation */, sessionUnsubscribeCaptor.correlationKey, undefined /* requestTimeout */);
-    sessionFixture.session.subscribe.calls.reset();
-    sessionFixture.session.unsubscribe.calls.reset();
+    expect(sessionFixture.session.unsubscribe).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({name: 'topic'}), true /* requestConfirmation */, sessionUnsubscribeCaptor.correlationKey, undefined /* requestTimeout */);
+    sessionFixture.session.subscribe.mockClear();
+    sessionFixture.session.unsubscribe.mockClear();
 
     // simulate confirmation of unsubscription 1
     await sessionFixture.simulateEvent(SessionEventCode.SUBSCRIPTION_OK, sessionUnsubscribeCaptor.correlationKey);
 
     // expect single call to `session.subscribe` (subscription 2)
-    expect(sessionFixture.session.subscribe).toHaveBeenCalledTimes(1);
     expect(sessionFixture.session.unsubscribe).toHaveBeenCalledTimes(0);
-    expect(sessionFixture.session.subscribe).toHaveBeenCalledWith(jasmine.objectContaining({name: 'topic'}), true /* requestConfirmation */, sessionSubscribeCaptor.correlationKey, undefined /* requestTimeout */);
-    sessionFixture.session.subscribe.calls.reset();
-    sessionFixture.session.unsubscribe.calls.reset();
+    expect(sessionFixture.session.subscribe).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({name: 'topic'}), true /* requestConfirmation */, sessionSubscribeCaptor.correlationKey, undefined /* requestTimeout */);
+    sessionFixture.session.subscribe.mockClear();
+    sessionFixture.session.unsubscribe.mockClear();
 
     // simulate confirmation of subscription 2
     await sessionFixture.simulateEvent(SessionEventCode.SUBSCRIPTION_OK, sessionSubscribeCaptor.correlationKey);
 
     // expect single call to `session.unsubscribe` (subscription 2)
     expect(sessionFixture.session.subscribe).toHaveBeenCalledTimes(0);
-    expect(sessionFixture.session.unsubscribe).toHaveBeenCalledTimes(1);
-    expect(sessionFixture.session.unsubscribe).toHaveBeenCalledWith(jasmine.objectContaining({name: 'topic'}), true /* requestConfirmation */, sessionUnsubscribeCaptor.correlationKey, undefined /* requestTimeout */);
-    sessionFixture.session.subscribe.calls.reset();
-    sessionFixture.session.unsubscribe.calls.reset();
+    expect(sessionFixture.session.unsubscribe).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({name: 'topic'}), true /* requestConfirmation */, sessionUnsubscribeCaptor.correlationKey, undefined /* requestTimeout */);
+    sessionFixture.session.subscribe.mockClear();
+    sessionFixture.session.unsubscribe.mockClear();
   });
 
   describe('Guraranteed Messaging', () => {
@@ -1304,11 +1291,11 @@ describe('SolaceMessageClient', () => {
       let resolved = false;
       const whenPublished = solaceMessageClient.publish('topic', 'payload', {deliveryMode: MessageDeliveryModeType.PERSISTENT, correlationKey}).then(() => resolved = true);
       await drainMicrotaskQueue();
-      expect(resolved).toBeFalse();
+      expect(resolved).toBe(false);
 
       await sessionFixture.simulateEvent(SessionEventCode.ACKNOWLEDGED_MESSAGE, correlationKey);
-      expect(resolved).toBeTrue();
-      await expectAsync(whenPublished).toBeResolved();
+      expect(resolved).toBe(true);
+      await expect(whenPublished).resolves.not.toThrow();
     });
 
     it('should reject the "Publish Promise" when the broker rejects the message', async () => {
@@ -1326,11 +1313,14 @@ describe('SolaceMessageClient', () => {
       let resolved = false;
       const whenPublished = solaceMessageClient.publish('topic', 'payload', {deliveryMode: MessageDeliveryModeType.PERSISTENT, correlationKey}).then(() => resolved = true);
       await drainMicrotaskQueue();
-      expect(resolved).toBeFalse();
+      expect(resolved).toBe(false);
 
-      await sessionFixture.simulateEvent(SessionEventCode.REJECTED_MESSAGE_ERROR, correlationKey);
-      expect(resolved).toBeFalse();
-      await expectAsync(whenPublished).toBeRejected();
+      await Promise.all([
+        sessionFixture.simulateEvent(SessionEventCode.REJECTED_MESSAGE_ERROR, correlationKey),
+        expect(whenPublished).rejects.toThrow(),
+      ]);
+
+      expect(resolved).toBe(false);
     });
   });
 
@@ -1348,7 +1338,7 @@ describe('SolaceMessageClient', () => {
 
       const whenPublished = solaceMessageClient.publish('topic', 'payload', {deliveryMode: MessageDeliveryModeType.DIRECT});
       await drainMicrotaskQueue();
-      await expectAsync(whenPublished).toBeResolved();
+      await expect(whenPublished).resolves.not.toThrow();
     });
   });
 
@@ -1380,7 +1370,7 @@ describe('SolaceMessageClient', () => {
         .set('key10', undefined)
         .set('key11', null);
 
-      await expectAsync(solaceMessageClient.publish('topic', 'payload', {headers})).toBeResolved();
+      await expect(solaceMessageClient.publish('topic', 'payload', {headers})).resolves.not.toThrow();
 
       const userPropertyMap = sessionSendCaptor.message!.getUserPropertyMap()!;
       expect(userPropertyMap.getKeys()).toEqual(['key1', 'key2', 'key3', 'key4', 'key5', 'key6', 'key7', 'key8', 'key9']);

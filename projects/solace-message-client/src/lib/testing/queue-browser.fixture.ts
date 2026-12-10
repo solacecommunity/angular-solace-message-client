@@ -1,5 +1,6 @@
 import {Message, OperationError, QueueBrowser, QueueBrowserEventName, QueueBrowserProperties, Session} from 'solclientjs';
 import {drainMicrotaskQueue} from './testing.utils';
+import type {Mocked, MockedObject} from 'vitest';
 
 /**
  * Fixture for a Solace {@link QueueBrowser} to simulate events and messages and to stub functionality.
@@ -8,26 +9,32 @@ export class QueueBrowserFixture {
 
   private _callbacks = new Map<QueueBrowserEventName, QueueBrowserEventListener>();
 
-  public queueBrowser: jasmine.SpyObj<QueueBrowser>;
+  public queueBrowser: Mocked<QueueBrowser>;
   public queueBrowserProperties: QueueBrowserProperties | undefined;
 
-  constructor(session: jasmine.SpyObj<Session>) {
-    this.queueBrowser = jasmine.createSpyObj<QueueBrowser>('queueBrowser', ['on', 'connect', 'disconnect', 'start', 'stop']);
+  constructor(session: Mocked<Session>) {
+    this.queueBrowser = {
+      on: vi.fn<QueueBrowser['on']>(),
+      connect: vi.fn<QueueBrowser['connect']>(),
+      disconnect: vi.fn<QueueBrowser['disconnect']>(),
+      start: vi.fn<QueueBrowser['start']>(),
+      stop: vi.fn<QueueBrowser['stop']>(),
+    } as MockedObject<QueueBrowser>;
 
     // Configure session to return the queue browser stub and capture the passed config.
-    session.createQueueBrowser.and.callFake((queueBrowserProperties: QueueBrowserProperties): QueueBrowser => {
-      this.queueBrowserProperties = queueBrowserProperties;
+    session.createQueueBrowser.mockImplementation(queueBrowserProperties => {
+      this.queueBrowserProperties = queueBrowserProperties as QueueBrowserProperties;
       return this.queueBrowser;
     });
 
     // Capture session callbacks.
-    this.queueBrowser.on.and.callFake((eventName: QueueBrowserEventName, callback: QueueBrowserEventListener) => {
+    this.queueBrowser.on.mockImplementation((eventName: QueueBrowserEventName, callback: QueueBrowserEventListener) => {
       this._callbacks.set(eventName, callback);
       return this.queueBrowser;
     });
 
     // Fire 'DOWN' event when invoking 'disconnect'
-    this.queueBrowser.disconnect.and.callFake(() => {
+    this.queueBrowser.disconnect.mockImplementation(() => {
       void this.simulateEvent(QueueBrowserEventName.DOWN);
       void this.simulateEvent(QueueBrowserEventName.DISPOSED);
     });

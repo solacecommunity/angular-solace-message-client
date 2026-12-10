@@ -13,8 +13,8 @@ describe('SolaceMessageClient - Consume (zone)', () => {
   beforeEach(() => initSolclientFactory());
 
   beforeEach(() => {
-    spyOn(console, 'warn').and.callThrough();
-    spyOn(console, 'error').and.callThrough();
+    vi.spyOn(console, 'warn');
+    vi.spyOn(console, 'error');
   });
 
   it('should receive messages in the zone subscribed (inside Angular)', async () => {
