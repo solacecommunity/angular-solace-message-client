@@ -12,11 +12,6 @@ describe('SolaceMessageClient - Request Reply (zone)', () => {
 
   beforeEach(() => initSolclientFactory());
 
-  beforeEach(() => {
-    spyOn(console, 'warn').and.callThrough();
-    spyOn(console, 'error').and.callThrough();
-  });
-
   describe('SolaceMessageClient#request$', () => {
     it('should receive reply in the zone subscribed (inside Angular)', async () => {
       const sessionFixture = new SessionFixture();

@@ -12,11 +12,6 @@ describe('SolaceMessageClient - Browse (zone)', () => {
 
   beforeEach(() => initSolclientFactory());
 
-  beforeEach(() => {
-    spyOn(console, 'warn').and.callThrough();
-    spyOn(console, 'error').and.callThrough();
-  });
-
   it('should receive messages in the zone subscribed (inside Angular)', async () => {
     const sessionFixture = new SessionFixture();
     const queueBrowserFixture = sessionFixture.queueBrowserFixture;

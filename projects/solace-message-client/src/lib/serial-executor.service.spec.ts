@@ -4,7 +4,9 @@ import {Logger} from './logger';
 
 describe('SerialExecutor', () => {
 
-  const logger = jasmine.createSpyObj<Logger>('Logger', ['error']);
+  const logger = {
+    error: vi.fn().mockName('Logger.error'),
+  } as unknown as Logger;
 
   it('should execute tasks sequentially', async () => {
     const serialExecutor = new SerialExecutor(logger);
@@ -69,9 +71,9 @@ describe('SerialExecutor', () => {
       'task-3',
     ]);
 
-    await expectAsync(task1).toBeResolvedTo('task-1 (success)');
-    await expectAsync(task2).toBeRejectedWith(Error('task-2 (failed)'));
-    await expectAsync(task3).toBeResolvedTo('task-3 (success)');
+    await expect(task1).resolves.toEqual('task-1 (success)');
+    await expect(task2).rejects.toEqual(Error('task-2 (failed)'));
+    await expect(task3).resolves.toEqual('task-3 (success)');
   });
 
   it('should resolve to the task\'s value', async () => {
@@ -81,9 +83,9 @@ describe('SerialExecutor', () => {
     const task2 = serialExecutor.scheduleSerial(() => Promise.reject(Error('task-2 (failed)')));
     const task3 = serialExecutor.scheduleSerial(() => Promise.resolve('task-3 (success)'));
 
-    await expectAsync(task1).toBeResolvedTo('task-1 (success)');
-    await expectAsync(task2).toBeRejectedWith(Error('task-2 (failed)'));
-    await expectAsync(task3).toBeResolvedTo('task-3 (success)');
+    await expect(task1).resolves.toEqual('task-1 (success)');
+    await expect(task2).rejects.toEqual(Error('task-2 (failed)'));
+    await expect(task3).resolves.toEqual('task-3 (success)');
   });
 });
 
