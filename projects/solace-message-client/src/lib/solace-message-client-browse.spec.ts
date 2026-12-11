@@ -12,6 +12,7 @@ describe('SolaceMessageClient - Browse', () => {
   beforeEach(() => initSolclientFactory());
 
   beforeEach(() => {
+    // TODO to review
     vi.spyOn(console, 'warn');
     vi.spyOn(console, 'error');
   });

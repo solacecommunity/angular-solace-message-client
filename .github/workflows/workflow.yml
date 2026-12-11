@@ -115,6 +115,7 @@ jobs:
           key: node_modules-${{ runner.os }}-${{ hashFiles('**/package-lock.json') }}
       - name: Run zoneless unit tests
         run: npm run solace-message-client:test -- --headless --no-watch
+      # Run zone-based unit tests sequential, otherwise vitest fails to import polyfills.js when running on CI server.
       - name: Run Zone.js unit tests
         run: npm run solace-message-client:test-zone -- --headless --no-watch
   release-guard:

@@ -55,11 +55,8 @@ describe('SolaceMessageClient', () => {
     });
     const solaceMessageClient = TestBed.inject(SolaceMessageClient);
 
-    // TODO: do we need a comment here? Rejection happens before the assertion is reached, simulate error and assert at the same time
-    await Promise.all([
-      sessionFixture.simulateEvent(SessionEventCode.CONNECT_FAILED_ERROR),
-      expect(solaceMessageClient.session).rejects.toThrow(),
-    ]);
+    await sessionFixture.simulateEvent(SessionEventCode.CONNECT_FAILED_ERROR);
+    await expect(solaceMessageClient.session).rejects.toThrow();
 
     expect(sessionFixture.session.connect).toHaveBeenCalledTimes(1);
     expect(sessionFixture.sessionProvider.provide).toHaveBeenCalledWith(expect.objectContaining({url: 'url', vpnName: 'vpn'}));
@@ -684,7 +681,7 @@ describe('SolaceMessageClient', () => {
     await sessionFixture.simulateEvent(SessionEventCode.UP_NOTICE);
 
     // publish the message to a topic
-    await expect(solaceMessageClient.publish('topic', 'payload')).resolves.not.toThrow();
+    await expect(solaceMessageClient.publish('topic', 'payload')).resolves.toBeUndefined();
 
     expect(sessionFixture.session.send).toHaveBeenCalledTimes(1);
     expect(sessionSendCaptor.destination!.getName()).toEqual('topic');
@@ -704,7 +701,7 @@ describe('SolaceMessageClient', () => {
     await sessionFixture.simulateEvent(SessionEventCode.UP_NOTICE);
 
     // publish the message to a queue
-    await expect(solaceMessageClient.publish(SolclientFactory.createDurableQueueDestination('queue'), 'payload')).resolves.not.toThrow();
+    await expect(solaceMessageClient.publish(SolclientFactory.createDurableQueueDestination('queue'), 'payload')).resolves.toBeUndefined();
 
     expect(sessionFixture.session.send).toHaveBeenCalledTimes(1);
     expect(sessionSendCaptor.destination!.getName()).toEqual('queue');
@@ -724,7 +721,7 @@ describe('SolaceMessageClient', () => {
     await sessionFixture.simulateEvent(SessionEventCode.UP_NOTICE);
 
     // publish the message
-    await expect(solaceMessageClient.publish('topic', 'payload')).resolves.not.toThrow();
+    await expect(solaceMessageClient.publish('topic', 'payload')).resolves.toBeUndefined();
 
     expect(sessionFixture.session.send).toHaveBeenCalledTimes(1);
     expect(sessionSendCaptor.destination!.getName()).toEqual('topic');
@@ -745,7 +742,7 @@ describe('SolaceMessageClient', () => {
     await sessionFixture.simulateEvent(SessionEventCode.UP_NOTICE);
 
     // publish the message
-    await expect(solaceMessageClient.publish('topic', SDTField.create(SDTFieldType.STRING, 'payload'))).resolves.not.toThrow();
+    await expect(solaceMessageClient.publish('topic', SDTField.create(SDTFieldType.STRING, 'payload'))).resolves.toBeUndefined();
 
     expect(sessionFixture.session.send).toHaveBeenCalledTimes(1);
     expect(sessionSendCaptor.destination!.getName()).toEqual('topic');
@@ -768,7 +765,7 @@ describe('SolaceMessageClient', () => {
     // publish the message
     const mapContainer = new SDTMapContainer();
     mapContainer.addField('key', SDTFieldType.STRING, 'value');
-    await expect(solaceMessageClient.publish('topic', SDTField.create(SDTFieldType.MAP, mapContainer))).resolves.not.toThrow();
+    await expect(solaceMessageClient.publish('topic', SDTField.create(SDTFieldType.MAP, mapContainer))).resolves.toBeUndefined();
 
     expect(sessionFixture.session.send).toHaveBeenCalledTimes(1);
     expect(sessionSendCaptor.destination!.getName()).toEqual('topic');
@@ -791,7 +788,7 @@ describe('SolaceMessageClient', () => {
     // publish the message
     const message = SolclientFactory.createMessage();
     message.setCorrelationId('123');
-    await expect(solaceMessageClient.publish('topic', message)).resolves.not.toThrow();
+    await expect(solaceMessageClient.publish('topic', message)).resolves.toBeUndefined();
 
     expect(sessionFixture.session.send).toHaveBeenCalledTimes(1);
     expect(sessionSendCaptor.destination!.getName()).toEqual('topic');
@@ -815,7 +812,7 @@ describe('SolaceMessageClient', () => {
     // publish the message
     const message = SolclientFactory.createMessage();
     message.setDestination(SolclientFactory.createTopicDestination('message-topic'));
-    await expect(solaceMessageClient.publish('publish-topic', message)).resolves.not.toThrow();
+    await expect(solaceMessageClient.publish('publish-topic', message)).resolves.toBeUndefined();
 
     expect(sessionFixture.session.send).toHaveBeenCalledTimes(1);
     expect(sessionSendCaptor.destination!.getName()).toEqual('publish-topic');
@@ -840,7 +837,7 @@ describe('SolaceMessageClient', () => {
       intercept: msg => {
         msg.setPriority(123);
       },
-    })).resolves.not.toThrow();
+    })).resolves.toBeUndefined();
 
     expect(sessionFixture.session.send).toHaveBeenCalledTimes(1);
     expect(sessionSendCaptor.destination!.getName()).toEqual('topic');
@@ -861,7 +858,7 @@ describe('SolaceMessageClient', () => {
     await sessionFixture.simulateEvent(SessionEventCode.UP_NOTICE);
 
     // publish the message
-    await expect(solaceMessageClient.publish('topic')).resolves.not.toThrow();
+    await expect(solaceMessageClient.publish('topic')).resolves.toBeUndefined();
     expect(sessionFixture.session.send).toHaveBeenCalledTimes(1);
     expect(sessionSendCaptor.message!.getDeliveryMode()).toEqual(MessageDeliveryModeType.DIRECT);
   });
@@ -886,7 +883,7 @@ describe('SolaceMessageClient', () => {
     };
 
     // publish binary message
-    await expect(solaceMessageClient.publish('topic', 'blubber', publishOptions)).resolves.not.toThrow();
+    await expect(solaceMessageClient.publish('topic', 'blubber', publishOptions)).resolves.toBeUndefined();
     expect(sessionFixture.session.send).toHaveBeenCalledTimes(1);
     expect(sessionSendCaptor.message!.getDeliveryMode()).toEqual(MessageDeliveryModeType.DIRECT);
     expect(sessionSendCaptor.message!.isDMQEligible()).toBe(true);
@@ -896,7 +893,7 @@ describe('SolaceMessageClient', () => {
 
     // publish a Solace message
     sessionFixture.session.send.mockClear();
-    await expect(solaceMessageClient.publish('topic', SolclientFactory.createMessage(), publishOptions)).resolves.not.toThrow();
+    await expect(solaceMessageClient.publish('topic', SolclientFactory.createMessage(), publishOptions)).resolves.toBeUndefined();
     expect(sessionFixture.session.send).toHaveBeenCalledTimes(1);
     expect(sessionSendCaptor.message!.getDeliveryMode()).toEqual(MessageDeliveryModeType.DIRECT);
     expect(sessionSendCaptor.message!.isDMQEligible()).toBe(true);
@@ -1152,7 +1149,7 @@ describe('SolaceMessageClient', () => {
 
     // Simulate the session to be disconnected
     await sessionFixture.simulateEvent(SessionEventCode.DISCONNECTED);
-    await expect(whenDisposed).resolves.not.toThrow();
+    await expect(whenDisposed).resolves.toBeUndefined();
     expect(sessionFixture.session.dispose).toHaveBeenCalledTimes(1);
   });
 
@@ -1295,7 +1292,7 @@ describe('SolaceMessageClient', () => {
 
       await sessionFixture.simulateEvent(SessionEventCode.ACKNOWLEDGED_MESSAGE, correlationKey);
       expect(resolved).toBe(true);
-      await expect(whenPublished).resolves.not.toThrow();
+      await expect(whenPublished).resolves.not.toBeUndefined();
     });
 
     it('should reject the "Publish Promise" when the broker rejects the message', async () => {
@@ -1315,6 +1312,7 @@ describe('SolaceMessageClient', () => {
       await drainMicrotaskQueue();
       expect(resolved).toBe(false);
 
+      // TODO why is the test failing???
       await Promise.all([
         sessionFixture.simulateEvent(SessionEventCode.REJECTED_MESSAGE_ERROR, correlationKey),
         expect(whenPublished).rejects.toThrow(),
@@ -1338,7 +1336,7 @@ describe('SolaceMessageClient', () => {
 
       const whenPublished = solaceMessageClient.publish('topic', 'payload', {deliveryMode: MessageDeliveryModeType.DIRECT});
       await drainMicrotaskQueue();
-      await expect(whenPublished).resolves.not.toThrow();
+      await expect(whenPublished).resolves.toBeUndefined();
     });
   });
 
@@ -1370,7 +1368,7 @@ describe('SolaceMessageClient', () => {
         .set('key10', undefined)
         .set('key11', null);
 
-      await expect(solaceMessageClient.publish('topic', 'payload', {headers})).resolves.not.toThrow();
+      await expect(solaceMessageClient.publish('topic', 'payload', {headers})).resolves.toBeUndefined();
 
       const userPropertyMap = sessionSendCaptor.message!.getUserPropertyMap()!;
       expect(userPropertyMap.getKeys()).toEqual(['key1', 'key2', 'key3', 'key4', 'key5', 'key6', 'key7', 'key8', 'key9']);

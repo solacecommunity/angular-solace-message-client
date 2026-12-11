@@ -12,11 +12,6 @@ describe('SolaceMessageClient (zone)', () => {
 
   beforeEach(() => initSolclientFactory());
 
-  beforeEach(() => {
-    vi.spyOn(console, 'warn').mockReturnValue(undefined);
-    vi.spyOn(console, 'error').mockReturnValue(undefined);
-  });
-
   it('should receive messages in the zone subscribed (inside Angular)', async () => {
     const sessionFixture = new SessionFixture();
     const sessionSubscribeCaptor = sessionFixture.installSessionSubscribeCaptor();

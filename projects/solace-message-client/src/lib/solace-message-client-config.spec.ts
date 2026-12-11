@@ -43,10 +43,10 @@ describe('SolaceMessageClient Configuration', () => {
     expect(sessionFixture.sessionProvider.provide).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({url: 'url', vpnName: 'vpn'}));
 
     // Expect session to be resolved.
-    await expect(session).resolves.not.toThrow();
+    await expect(session).resolves.not.toBeUndefined();
 
     // Expect message to be published.
-    await expect(published).resolves.not.toThrow();
+    await expect(published).resolves.toBeUndefined();
     expect((await session).send).toHaveBeenCalledTimes(1);
     expect(sessionSendCaptor.destination!.getName()).toEqual('topic');
     expect(sessionSendCaptor.destination!.getType()).toEqual(DestinationType.TOPIC);
@@ -66,7 +66,7 @@ describe('SolaceMessageClient Configuration', () => {
 
     expect(sessionFixture.session.connect).toHaveBeenCalledTimes(1);
     expect(sessionFixture.sessionProvider.provide).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({url: 'url', vpnName: 'vpn'}));
-    await expect(solaceMessageClient.session).resolves.not.toThrow();
+    await expect(solaceMessageClient.session).not.resolves.toBeUndefined();
   });
 
   it('should load config synchronously (SolaceMessageClientConfig)', async () => {
@@ -83,7 +83,7 @@ describe('SolaceMessageClient Configuration', () => {
 
     expect(sessionFixture.session.connect).toHaveBeenCalledTimes(1);
     expect(sessionFixture.sessionProvider.provide).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({url: 'url', vpnName: 'vpn'}));
-    await expect(solaceMessageClient.session).resolves.not.toThrow();
+    await expect(solaceMessageClient.session).resolves.not.toBeUndefined();
   });
 
   it('should load config asynchronously (Promise)', async () => {
@@ -100,7 +100,7 @@ describe('SolaceMessageClient Configuration', () => {
 
     expect(sessionFixture.session.connect).toHaveBeenCalledTimes(1);
     expect(sessionFixture.sessionProvider.provide).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({url: 'url', vpnName: 'vpn'}));
-    await expect(solaceMessageClient.session).resolves.not.toThrow();
+    await expect(solaceMessageClient.session).not.resolves.toBeUndefined();
   });
 
   it('should load config asynchronously (Observable)', async () => {
@@ -117,7 +117,7 @@ describe('SolaceMessageClient Configuration', () => {
 
     expect(sessionFixture.session.connect).toHaveBeenCalledTimes(1);
     expect(sessionFixture.sessionProvider.provide).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({url: 'url', vpnName: 'vpn'}));
-    await expect(solaceMessageClient.session).resolves.not.toThrow();
+    await expect(solaceMessageClient.session).not.resolves.toBeUndefined();
   });
 
   it('should invoke config function in injection context', async () => {
@@ -137,7 +137,7 @@ describe('SolaceMessageClient Configuration', () => {
 
     expect(sessionFixture.session.connect).toHaveBeenCalledTimes(1);
     expect(sessionFixture.sessionProvider.provide).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({url: 'url', vpnName: 'vpn'}));
-    await expect(solaceMessageClient.session).resolves.not.toThrow();
+    await expect(solaceMessageClient.session).not.resolves.toBeUndefined();
   });
 
 });

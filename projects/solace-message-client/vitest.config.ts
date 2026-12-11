@@ -6,6 +6,8 @@ export default defineConfig({
     globals: true,
     experimental: {
       // Opt in to cross-file .only without affecting the IDE's exact test-name filters.
+      // Note: experimental flag, does not work reliably when re-building tests (hot-code replacement).
+      // https://vitest.dev/config/experimental#experimental-preparse
       preParse: process.env['PRE_PARSE'] === '1',
     },
   },

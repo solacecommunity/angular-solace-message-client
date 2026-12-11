@@ -40,7 +40,7 @@ describe('SolaceMessageClient Connect', () => {
     // Expected connected to the broker.
     expect(sessionFixture.session.connect).toHaveBeenCalledTimes(1);
     expect(sessionFixture.session.getSessionProperties()).toEqual(expect.objectContaining({url: 'url', vpnName: 'vpn'}));
-    await expect(solaceMessageClient.session).resolves.not.toThrow();
+    await expect(solaceMessageClient.session).resolves.not.toBeUndefined();
   });
 
   it('should connect with the config passed to `provideSolaceMessageClient`', async () => {
@@ -59,7 +59,7 @@ describe('SolaceMessageClient Connect', () => {
     // Expected connected to the broker.
     expect(sessionFixture.session.connect).toHaveBeenCalledTimes(1);
     expect(sessionFixture.session.getSessionProperties()).toEqual(expect.objectContaining({url: 'url', vpnName: 'vpn'}));
-    await expect(solaceMessageClient.session).resolves.not.toThrow();
+    await expect(solaceMessageClient.session).resolves.not.toBeUndefined();
   });
 
   it('should connect with the config passed to `provideSolaceMessageClient` (config function)', async () => {
@@ -78,7 +78,7 @@ describe('SolaceMessageClient Connect', () => {
     // Expected connected to the broker.
     expect(sessionFixture.session.connect).toHaveBeenCalledTimes(1);
     expect(sessionFixture.session.getSessionProperties()).toEqual(expect.objectContaining({url: 'url', vpnName: 'vpn'}));
-    await expect(solaceMessageClient.session).resolves.not.toThrow();
+    await expect(solaceMessageClient.session).resolves.not.toBeUndefined();
   });
 
   it('should invoke config function passed to `provideSolaceMessageClient` in injection context', async () => {
@@ -129,7 +129,7 @@ describe('SolaceMessageClient Connect', () => {
     // Expect connected to the broker.
     expect(sessionFixture.session.connect).toHaveBeenCalledTimes(1);
     expect(sessionFixture.session.getSessionProperties()).toEqual(expect.objectContaining({url: 'url', vpnName: 'vpn'}));
-    await expect(solaceMessageClient.session).resolves.not.toThrow();
+    await expect(solaceMessageClient.session).resolves.not.toBeUndefined();
   });
 
   it('should reject the Session Promise when the connect attempt fails', async () => {
@@ -185,7 +185,7 @@ describe('SolaceMessageClient Connect', () => {
     await sessionFixture.simulateEvent(SessionEventCode.SUBSCRIPTION_OK, sessionSubscribeCaptor.correlationKey);
 
     // Expect the message to be published.
-    await expect(whenPublished).resolves.not.toThrow();
+    await expect(whenPublished).resolves.toBeUndefined();
 
     // Simulate receiving a message from the broker.
     const message = createTopicMessage('topic');
@@ -211,7 +211,7 @@ describe('SolaceMessageClient Connect', () => {
     await sessionFixture.simulateEvent(SessionEventCode.UP_NOTICE);
 
     // Expect session.
-    await expect(solaceMessageClient.session).resolves.not.toThrow();
+    await expect(solaceMessageClient.session).resolves.not.toBeUndefined();
 
     // Dispose message client.
     await solaceMessageClient.dispose();

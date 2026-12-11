@@ -12,11 +12,6 @@ describe('OAuth 2.0 (zone)', () => {
 
   beforeEach(() => initSolclientFactory());
 
-  beforeEach(() => {
-    vi.spyOn(console, 'warn');
-    vi.spyOn(console, 'error');
-  });
-
   it('should invoke access token function in Angular zone', async () => {
     const sessionFixture = new SessionFixture();
 

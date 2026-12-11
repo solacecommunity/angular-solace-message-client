@@ -57,7 +57,7 @@ export class SessionFixture {
 
     // Capture session callbacks.
     this.session.on.mockImplementation((eventCode: SessionEventCode, callback) => {
-      this._callbacks.set(eventCode, callback as (event: any) => void);
+      this._callbacks.set(eventCode, callback as (event: unknown) => void);
       return this.session;
     });
 

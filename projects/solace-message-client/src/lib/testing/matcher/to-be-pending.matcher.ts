@@ -26,7 +26,11 @@ export async function toBePending(actual: unknown): Promise<Awaited<MatcherResul
   try {
     // Race the promise directly: mapping its result with .then() would add a microtask and hide already-settled promises.
     const pass = await Promise.race([actual, Promise.resolve(pending)]) === pending;
-    return {pass, message: () => pass ? 'Expected the promise to be settled, but it was pending.' : 'Expected the promise to be pending, but it was fulfilled.'};
+    return {
+      pass, message: () => pass ?
+        'Expected the promise to be settled, but it was pending.' : // when matcher invoked with .not
+        'Expected the promise to be pending, but it was fulfilled.', // default
+    };
   }
   catch (error) {
     return {pass: false, message: () => `Expected the promise to be pending, but it was rejected: ${error}`};

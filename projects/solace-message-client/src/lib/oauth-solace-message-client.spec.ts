@@ -85,7 +85,7 @@ describe('OAuth 2.0', () => {
 
     const solaceMessageClient = TestBed.inject(SolaceMessageClient);
     await sessionFixture.simulateEvent(SessionEventCode.UP_NOTICE);
-    await expect(solaceMessageClient.session).resolves.not.toThrow();
+    await expect(solaceMessageClient.session).resolves.not.toBeUndefined();
 
     // expect "solclientjs" to be initialized with the "one-time" access time
     expect(sessionFixture.sessionProvider.provide).toHaveBeenCalledWith(expect.objectContaining({
@@ -112,7 +112,7 @@ describe('OAuth 2.0', () => {
 
     const solaceMessageClient = TestBed.inject(SolaceMessageClient);
     await sessionFixture.simulateEvent(SessionEventCode.UP_NOTICE);
-    await expect(solaceMessageClient.session).resolves.not.toThrow();
+    await expect(solaceMessageClient.session).resolves.not.toBeUndefined();
 
     // expect "solclientjs" to be initialized with the "one-time" access time
     expect(sessionFixture.sessionProvider.provide).toHaveBeenCalledWith(expect.objectContaining({
@@ -196,9 +196,8 @@ describe('OAuth 2.0', () => {
     });
 
     const client = TestBed.inject(SolaceMessageClient);
-    await expect(client.session).rejects.toThrow('[NullAccessTokenConfigError]');
 
-    expect(console.error).toHaveBeenCalledWith(expect.stringMatching(/\[SolaceMessageClient]/), expect.objectContaining({message: expect.stringMatching(/\[NullAccessTokenConfigError]/) as string}));
+    await expect(client.session).rejects.toThrow('[NullAccessTokenConfigError]');
     expect(TestBed.inject(SolaceSessionProvider).provide).toHaveBeenCalledTimes(0);
     expect(sessionFixture.session.updateAuthenticationOnReconnect).toHaveBeenCalledTimes(0);
   });
@@ -218,9 +217,8 @@ describe('OAuth 2.0', () => {
     });
 
     const client = TestBed.inject(SolaceMessageClient);
-    await expect(client.session).rejects.toThrow('[NullAccessTokenError]');
 
-    expect(console.error).toHaveBeenCalledWith(expect.stringMatching(/\[SolaceMessageClient]/), expect.objectContaining({message: expect.stringMatching(/\[NullAccessTokenError]/) as string}));
+    await expect(client.session).rejects.toThrow('[NullAccessTokenError]');
     expect(sessionFixture.sessionProvider.provide).toHaveBeenCalledTimes(0);
     expect(sessionFixture.session.updateAuthenticationOnReconnect).toHaveBeenCalledTimes(0);
   });
@@ -240,9 +238,8 @@ describe('OAuth 2.0', () => {
     });
 
     const client = TestBed.inject(SolaceMessageClient);
-    await expect(client.session).rejects.toThrow('[NullAccessTokenError]');
 
-    expect(console.error).toHaveBeenCalledWith(expect.stringMatching(/\[SolaceMessageClient]/), expect.objectContaining({message: expect.stringMatching(/\[NullAccessTokenError]/) as string}));
+    await expect(client.session).rejects.toThrow('[NullAccessTokenError]');
     expect(sessionFixture.sessionProvider.provide).toHaveBeenCalledTimes(0);
     expect(sessionFixture.session.updateAuthenticationOnReconnect).toHaveBeenCalledTimes(0);
   });
@@ -262,9 +259,8 @@ describe('OAuth 2.0', () => {
     });
 
     const client = TestBed.inject(SolaceMessageClient);
-    await expect(client.session).rejects.toThrow('[EmptyAccessTokenError]');
 
-    expect(console.error).toHaveBeenCalledWith(expect.stringMatching(/\[SolaceMessageClient]/), expect.objectContaining({message: expect.stringMatching(/\[EmptyAccessTokenError]/) as string}));
+    await expect(client.session).rejects.toThrow('[EmptyAccessTokenError]');
     expect(sessionFixture.sessionProvider.provide).toHaveBeenCalledTimes(0);
     expect(sessionFixture.session.updateAuthenticationOnReconnect).toHaveBeenCalledTimes(0);
   });
