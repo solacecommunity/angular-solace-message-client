@@ -1,4 +1,5 @@
 import {Message, RequestError, Session} from 'solclientjs';
+import type {Mocked} from 'vitest';
 
 /**
  * Fixture to simulate request-response communication.
@@ -12,8 +13,8 @@ export class SendRequestFixture {
   public requestTimeout: number | undefined;
   public requestMessage: Message | undefined;
 
-  constructor(private _session: jasmine.SpyObj<Session>) {
-    this._session.sendRequest.and.callFake((request, timeout, onResponseCallback, onErrorCallback) => {
+  constructor(private _session: Mocked<Session>) {
+    this._session.sendRequest.mockImplementation((request, timeout, onResponseCallback, onErrorCallback) => {
       this._onResponseCallback = onResponseCallback;
       this._onErrorCallback = onErrorCallback;
       this.requestMessage = request;

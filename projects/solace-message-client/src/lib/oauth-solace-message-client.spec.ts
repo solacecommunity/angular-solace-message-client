@@ -14,8 +14,8 @@ describe('OAuth 2.0', () => {
   beforeEach(() => initSolclientFactory());
 
   beforeEach(() => {
-    spyOn(console, 'warn').and.callThrough();
-    spyOn(console, 'error').and.callThrough();
+    vi.spyOn(console, 'warn');
+    vi.spyOn(console, 'error');
   });
 
   it('should invoke access token function in injection context', async () => {
@@ -38,7 +38,7 @@ describe('OAuth 2.0', () => {
     TestBed.inject(SolaceMessageClient);
     await drainMicrotaskQueue();
 
-    expect(sessionFixture.sessionProvider.provide).toHaveBeenCalledWith(jasmine.objectContaining({
+    expect(sessionFixture.sessionProvider.provide).toHaveBeenCalledWith(expect.objectContaining({
       authenticationScheme: AuthenticationScheme.OAUTH2,
       accessToken: 'access-token',
     }));
@@ -85,15 +85,15 @@ describe('OAuth 2.0', () => {
 
     const solaceMessageClient = TestBed.inject(SolaceMessageClient);
     await sessionFixture.simulateEvent(SessionEventCode.UP_NOTICE);
-    await expectAsync(solaceMessageClient.session).toBeResolved();
+    await expect(solaceMessageClient.session).resolves.not.toBeUndefined();
 
     // expect "solclientjs" to be initialized with the "one-time" access time
-    expect(sessionFixture.sessionProvider.provide).toHaveBeenCalledWith(jasmine.objectContaining({
+    expect(sessionFixture.sessionProvider.provide).toHaveBeenCalledWith(expect.objectContaining({
       authenticationScheme: AuthenticationScheme.OAUTH2,
       accessToken: 'one-time-access-token',
     }));
     expect(sessionFixture.session.updateAuthenticationOnReconnect).toHaveBeenCalledTimes(0);
-    expect(console.warn).toHaveBeenCalledWith(jasmine.stringMatching(/\[AccessTokenProviderCompletedWarning]/));
+    expect(console.warn).toHaveBeenCalledWith(expect.stringMatching(/\[AccessTokenProviderCompletedWarning]/));
   });
 
   it('should support configuring a "one-time" access token (static)', async () => {
@@ -112,15 +112,15 @@ describe('OAuth 2.0', () => {
 
     const solaceMessageClient = TestBed.inject(SolaceMessageClient);
     await sessionFixture.simulateEvent(SessionEventCode.UP_NOTICE);
-    await expectAsync(solaceMessageClient.session).toBeResolved();
+    await expect(solaceMessageClient.session).resolves.not.toBeUndefined();
 
     // expect "solclientjs" to be initialized with the "one-time" access time
-    expect(sessionFixture.sessionProvider.provide).toHaveBeenCalledWith(jasmine.objectContaining({
+    expect(sessionFixture.sessionProvider.provide).toHaveBeenCalledWith(expect.objectContaining({
       authenticationScheme: AuthenticationScheme.OAUTH2,
       accessToken: 'one-time-access-token',
     }));
     expect(sessionFixture.session.updateAuthenticationOnReconnect).toHaveBeenCalledTimes(0);
-    expect(console.warn).toHaveBeenCalledWith(jasmine.stringMatching(/\[AccessTokenProviderCompletedWarning]/));
+    expect(console.warn).toHaveBeenCalledWith(expect.stringMatching(/\[AccessTokenProviderCompletedWarning]/));
   });
 
   it('should inject the access token into the Solace session', async () => {
@@ -152,15 +152,15 @@ describe('OAuth 2.0', () => {
     await drainMicrotaskQueue();
     // THEN
     // expect "solclientjs" to be initialized with the "one-time" access time
-    expect(sessionFixture.sessionProvider.provide).toHaveBeenCalledWith(jasmine.objectContaining({
+    expect(sessionFixture.sessionProvider.provide).toHaveBeenCalledWith(expect.objectContaining({
       authenticationScheme: AuthenticationScheme.OAUTH2,
       accessToken: 'access-token-1',
     }));
     // expect the access token not to be updated
     expect(sessionFixture.session.updateAuthenticationOnReconnect).toHaveBeenCalledTimes(0);
 
-    sessionFixture.sessionProvider.provide.calls.reset();
-    sessionFixture.session.updateAuthenticationOnReconnect.calls.reset();
+    sessionFixture.sessionProvider.provide.mockClear();
+    sessionFixture.session.updateAuthenticationOnReconnect.mockClear();
 
     // WHEN emitted a renewed access token
     accessToken$.next('access-token-2');
@@ -168,10 +168,10 @@ describe('OAuth 2.0', () => {
     // expect "solclientjs" not to be initialized anew
     expect(sessionFixture.sessionProvider.provide).toHaveBeenCalledTimes(0);
     // expect the access token to be updated
-    expect(sessionFixture.session.updateAuthenticationOnReconnect).toHaveBeenCalledWith(jasmine.objectContaining({accessToken: 'access-token-2'}));
+    expect(sessionFixture.session.updateAuthenticationOnReconnect).toHaveBeenCalledWith(expect.objectContaining({accessToken: 'access-token-2'}));
 
-    sessionFixture.sessionProvider.provide.calls.reset();
-    sessionFixture.session.updateAuthenticationOnReconnect.calls.reset();
+    sessionFixture.sessionProvider.provide.mockClear();
+    sessionFixture.session.updateAuthenticationOnReconnect.mockClear();
 
     // WHEN emitted a renewed access token
     accessToken$.next('access-token-3');
@@ -179,7 +179,7 @@ describe('OAuth 2.0', () => {
     // expect "solclientjs" not to be initialized anew
     expect(sessionFixture.sessionProvider.provide).toHaveBeenCalledTimes(0);
     // expect the access token to be updated
-    expect(sessionFixture.session.updateAuthenticationOnReconnect).toHaveBeenCalledWith(jasmine.objectContaining({accessToken: 'access-token-3'}));
+    expect(sessionFixture.session.updateAuthenticationOnReconnect).toHaveBeenCalledWith(expect.objectContaining({accessToken: 'access-token-3'}));
   });
 
   it('should error if not configured an access token or an `OAuthAccessTokenProvider` [NullAccessTokenConfigError]', async () => {
@@ -195,10 +195,9 @@ describe('OAuth 2.0', () => {
       ],
     });
 
-    TestBed.inject(SolaceMessageClient);
-    await drainMicrotaskQueue();
+    const client = TestBed.inject(SolaceMessageClient);
 
-    expect(console.error).toHaveBeenCalledWith(jasmine.stringMatching(/\[SolaceMessageClient]/), jasmine.stringMatching(/\[NullAccessTokenConfigError]/));
+    await expect(client.session).rejects.toThrow('[NullAccessTokenConfigError]');
     expect(TestBed.inject(SolaceSessionProvider).provide).toHaveBeenCalledTimes(0);
     expect(sessionFixture.session.updateAuthenticationOnReconnect).toHaveBeenCalledTimes(0);
   });
@@ -217,10 +216,9 @@ describe('OAuth 2.0', () => {
       ],
     });
 
-    TestBed.inject(SolaceMessageClient);
-    await drainMicrotaskQueue();
+    const client = TestBed.inject(SolaceMessageClient);
 
-    expect(console.error).toHaveBeenCalledWith(jasmine.stringMatching(/\[SolaceMessageClient]/), jasmine.stringMatching(/\[NullAccessTokenError]/));
+    await expect(client.session).rejects.toThrow('[NullAccessTokenError]');
     expect(sessionFixture.sessionProvider.provide).toHaveBeenCalledTimes(0);
     expect(sessionFixture.session.updateAuthenticationOnReconnect).toHaveBeenCalledTimes(0);
   });
@@ -239,15 +237,14 @@ describe('OAuth 2.0', () => {
       ],
     });
 
-    TestBed.inject(SolaceMessageClient);
-    await drainMicrotaskQueue();
+    const client = TestBed.inject(SolaceMessageClient);
 
-    expect(console.error).toHaveBeenCalledWith(jasmine.stringMatching(/\[SolaceMessageClient]/), jasmine.stringMatching(/\[NullAccessTokenError]/));
+    await expect(client.session).rejects.toThrow('[NullAccessTokenError]');
     expect(sessionFixture.sessionProvider.provide).toHaveBeenCalledTimes(0);
     expect(sessionFixture.session.updateAuthenticationOnReconnect).toHaveBeenCalledTimes(0);
   });
 
-  it('should error when the access token Observable completes without having having emitted an access token [EmptyAccessTokenError]', async () => {
+  it('should error when the access token Observable completes without having emitted an access token [EmptyAccessTokenError]', async () => {
     const sessionFixture = new SessionFixture();
     TestBed.configureTestingModule({
       providers: [
@@ -261,10 +258,9 @@ describe('OAuth 2.0', () => {
       ],
     });
 
-    TestBed.inject(SolaceMessageClient);
-    await drainMicrotaskQueue();
+    const client = TestBed.inject(SolaceMessageClient);
 
-    expect(console.error).toHaveBeenCalledWith(jasmine.stringMatching(/\[SolaceMessageClient]/), jasmine.stringMatching(/\[EmptyAccessTokenError]/));
+    await expect(client.session).rejects.toThrow('[EmptyAccessTokenError]');
     expect(sessionFixture.sessionProvider.provide).toHaveBeenCalledTimes(0);
     expect(sessionFixture.session.updateAuthenticationOnReconnect).toHaveBeenCalledTimes(0);
   });
@@ -286,7 +282,7 @@ describe('OAuth 2.0', () => {
     TestBed.inject(SolaceMessageClient);
     await sessionFixture.simulateEvent(SessionEventCode.UP_NOTICE);
 
-    expect(console.warn).toHaveBeenCalledWith(jasmine.stringMatching(/\[AccessTokenProviderCompletedWarning]/));
+    expect(console.warn).toHaveBeenCalledWith(expect.stringMatching(/\[AccessTokenProviderCompletedWarning]/));
   });
 
   it('should warn when the access token Observable completes [AccessTokenProviderCompletedWarning] (2/2)', async () => {
@@ -306,7 +302,7 @@ describe('OAuth 2.0', () => {
     TestBed.inject(SolaceMessageClient);
     await sessionFixture.simulateEvent(SessionEventCode.UP_NOTICE);
 
-    expect(console.warn).toHaveBeenCalledWith(jasmine.stringMatching(/\[AccessTokenProviderCompletedWarning]/));
+    expect(console.warn).toHaveBeenCalledWith(expect.stringMatching(/\[AccessTokenProviderCompletedWarning]/));
   });
 
   it('should error when emitting `null` as access token [NullAccessTokenError]', async () => {
@@ -330,9 +326,9 @@ describe('OAuth 2.0', () => {
 
     accessToken$.next('access-token-2');
     accessToken$.next('access-token-3');
-    expect(console.error).not.toHaveBeenCalledWith(jasmine.stringMatching(/\[NullAccessTokenError]/));
+    expect(console.error).not.toHaveBeenCalledWith(expect.stringMatching(/\[NullAccessTokenError]/));
 
     accessToken$.next(null!);
-    expect(console.error).toHaveBeenCalledWith(jasmine.stringMatching(/\[NullAccessTokenError]/));
+    expect(console.error).toHaveBeenCalledWith(expect.stringMatching(/\[NullAccessTokenError]/));
   });
 });

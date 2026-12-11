@@ -12,8 +12,8 @@ describe('SolaceMessageClient - Request Reply', () => {
   beforeEach(() => initSolclientFactory());
 
   beforeEach(() => {
-    spyOn(console, 'warn').and.callThrough();
-    spyOn(console, 'error').and.callThrough();
+    vi.spyOn(console, 'warn');
+    vi.spyOn(console, 'error');
   });
 
   describe('SolaceMessageClient#request$', () => {
@@ -39,8 +39,8 @@ describe('SolaceMessageClient - Request Reply', () => {
       await sendRequestFixture.simulateReply(reply);
 
       expect(sessionFixture.session.sendRequest).toHaveBeenCalledTimes(1);
-      expect(replyCaptor.getValues()).toEqual([jasmine.objectContaining<MessageEnvelope>({message: reply})]);
-      expect(replyCaptor.hasCompleted()).toBeTrue();
+      expect(replyCaptor.getValues()).toEqual([expect.objectContaining({message: reply})]);
+      expect(replyCaptor.hasCompleted()).toBe(true);
     });
 
     it('should error when the request failed (1/2)', async () => {
@@ -66,7 +66,7 @@ describe('SolaceMessageClient - Request Reply', () => {
 
       expect(sessionFixture.session.sendRequest).toHaveBeenCalledTimes(1);
       expect(replyCaptor.getValues()).toEqual([]);
-      expect(replyCaptor.hasErrored()).toBeTrue();
+      expect(replyCaptor.hasErrored()).toBe(true);
       expect(replyCaptor.getError()).toBe(error);
     });
 
@@ -91,7 +91,7 @@ describe('SolaceMessageClient - Request Reply', () => {
 
       expect(sessionFixture.session.sendRequest).toHaveBeenCalledTimes(1);
       expect(replyCaptor.getValues()).toEqual([]);
-      expect(replyCaptor.hasErrored()).toBeTrue();
+      expect(replyCaptor.hasErrored()).toBe(true);
     });
 
     it('should send the request to the specified topic', async () => {
@@ -150,7 +150,7 @@ describe('SolaceMessageClient - Request Reply', () => {
 
       const replyMessage = SolclientFactory.createMessage();
       replyMessage.setBinaryAttachment('reply');
-      expect(sessionFixture.session.sendReply).toHaveBeenCalledOnceWith(requestMessage, replyMessage);
+      expect(sessionFixture.session.sendReply).toHaveBeenCalledExactlyOnceWith(requestMessage, replyMessage);
     });
   });
 });

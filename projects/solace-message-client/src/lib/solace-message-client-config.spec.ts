@@ -40,13 +40,13 @@ describe('SolaceMessageClient Configuration', () => {
     // Simulate message client to be connected to the broker.
     await sessionFixture.simulateEvent(SessionEventCode.UP_NOTICE);
     expect(sessionFixture.session.connect).toHaveBeenCalledTimes(1);
-    expect(sessionFixture.sessionProvider.provide).toHaveBeenCalledOnceWith(jasmine.objectContaining({url: 'url', vpnName: 'vpn'}));
+    expect(sessionFixture.sessionProvider.provide).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({url: 'url', vpnName: 'vpn'}));
 
     // Expect session to be resolved.
-    await expectAsync(session).toBeResolved();
+    await expect(session).resolves.not.toBeUndefined();
 
     // Expect message to be published.
-    await expectAsync(published).toBeResolved();
+    await expect(published).resolves.toBeUndefined();
     expect((await session).send).toHaveBeenCalledTimes(1);
     expect(sessionSendCaptor.destination!.getName()).toEqual('topic');
     expect(sessionSendCaptor.destination!.getType()).toEqual(DestinationType.TOPIC);
@@ -65,8 +65,8 @@ describe('SolaceMessageClient Configuration', () => {
     await sessionFixture.simulateEvent(SessionEventCode.UP_NOTICE);
 
     expect(sessionFixture.session.connect).toHaveBeenCalledTimes(1);
-    expect(sessionFixture.sessionProvider.provide).toHaveBeenCalledOnceWith(jasmine.objectContaining({url: 'url', vpnName: 'vpn'}));
-    await expectAsync(solaceMessageClient.session).toBeResolved();
+    expect(sessionFixture.sessionProvider.provide).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({url: 'url', vpnName: 'vpn'}));
+    await expect(solaceMessageClient.session).not.resolves.toBeUndefined();
   });
 
   it('should load config synchronously (SolaceMessageClientConfig)', async () => {
@@ -82,8 +82,8 @@ describe('SolaceMessageClient Configuration', () => {
     await sessionFixture.simulateEvent(SessionEventCode.UP_NOTICE);
 
     expect(sessionFixture.session.connect).toHaveBeenCalledTimes(1);
-    expect(sessionFixture.sessionProvider.provide).toHaveBeenCalledOnceWith(jasmine.objectContaining({url: 'url', vpnName: 'vpn'}));
-    await expectAsync(solaceMessageClient.session).toBeResolved();
+    expect(sessionFixture.sessionProvider.provide).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({url: 'url', vpnName: 'vpn'}));
+    await expect(solaceMessageClient.session).resolves.not.toBeUndefined();
   });
 
   it('should load config asynchronously (Promise)', async () => {
@@ -99,8 +99,8 @@ describe('SolaceMessageClient Configuration', () => {
     await sessionFixture.simulateEvent(SessionEventCode.UP_NOTICE);
 
     expect(sessionFixture.session.connect).toHaveBeenCalledTimes(1);
-    expect(sessionFixture.sessionProvider.provide).toHaveBeenCalledOnceWith(jasmine.objectContaining({url: 'url', vpnName: 'vpn'}));
-    await expectAsync(solaceMessageClient.session).toBeResolved();
+    expect(sessionFixture.sessionProvider.provide).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({url: 'url', vpnName: 'vpn'}));
+    await expect(solaceMessageClient.session).not.resolves.toBeUndefined();
   });
 
   it('should load config asynchronously (Observable)', async () => {
@@ -116,8 +116,8 @@ describe('SolaceMessageClient Configuration', () => {
     await sessionFixture.simulateEvent(SessionEventCode.UP_NOTICE);
 
     expect(sessionFixture.session.connect).toHaveBeenCalledTimes(1);
-    expect(sessionFixture.sessionProvider.provide).toHaveBeenCalledOnceWith(jasmine.objectContaining({url: 'url', vpnName: 'vpn'}));
-    await expectAsync(solaceMessageClient.session).toBeResolved();
+    expect(sessionFixture.sessionProvider.provide).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({url: 'url', vpnName: 'vpn'}));
+    await expect(solaceMessageClient.session).not.resolves.toBeUndefined();
   });
 
   it('should invoke config function in injection context', async () => {
@@ -136,8 +136,8 @@ describe('SolaceMessageClient Configuration', () => {
     await sessionFixture.simulateEvent(SessionEventCode.UP_NOTICE);
 
     expect(sessionFixture.session.connect).toHaveBeenCalledTimes(1);
-    expect(sessionFixture.sessionProvider.provide).toHaveBeenCalledOnceWith(jasmine.objectContaining({url: 'url', vpnName: 'vpn'}));
-    await expectAsync(solaceMessageClient.session).toBeResolved();
+    expect(sessionFixture.sessionProvider.provide).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({url: 'url', vpnName: 'vpn'}));
+    await expect(solaceMessageClient.session).not.resolves.toBeUndefined();
   });
 
 });

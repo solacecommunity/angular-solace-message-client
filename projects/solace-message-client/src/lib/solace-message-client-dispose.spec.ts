@@ -13,8 +13,8 @@ describe('Solace Message Client Dispose', () => {
   beforeEach(() => initSolclientFactory());
 
   beforeEach(() => {
-    spyOn(console, 'warn').and.callThrough();
-    spyOn(console, 'error').and.callThrough();
+    vi.spyOn(console, 'warn');
+    vi.spyOn(console, 'error');
   });
 
   it('should gracefully dispose session when environment is destroyed', async () => {
@@ -32,7 +32,7 @@ describe('Solace Message Client Dispose', () => {
     environment.get(SolaceMessageClient);
     await sessionFixture.simulateEvent(SessionEventCode.UP_NOTICE);
     expect(sessionFixture.session.connect).toHaveBeenCalledTimes(1);
-    expect(sessionFixture.session.getSessionProperties()).toEqual(jasmine.objectContaining({url: 'url', vpnName: 'vpn'}));
+    expect(sessionFixture.session.getSessionProperties()).toEqual(expect.objectContaining({url: 'url', vpnName: 'vpn'}));
 
     // Destroy environment.
     environment.destroy();
@@ -64,7 +64,7 @@ describe('Solace Message Client Dispose', () => {
     await sessionFixture.simulateEvent(SessionEventCode.UP_NOTICE);
 
     expect(sessionFixture.session.connect).toHaveBeenCalledTimes(1);
-    expect(sessionFixture.session.getSessionProperties()).toEqual(jasmine.objectContaining({url: 'url', vpnName: 'vpn'}));
+    expect(sessionFixture.session.getSessionProperties()).toEqual(expect.objectContaining({url: 'url', vpnName: 'vpn'}));
 
     // Dispose SolaceMessageClient.
     void solaceMessageClient.dispose();
@@ -95,7 +95,7 @@ describe('Solace Message Client Dispose', () => {
     await sessionFixture.simulateEvent(SessionEventCode.UP_NOTICE);
 
     expect(sessionFixture.session.connect).toHaveBeenCalledTimes(1);
-    expect(sessionFixture.session.getSessionProperties()).toEqual(jasmine.objectContaining({url: 'url', vpnName: 'vpn'}));
+    expect(sessionFixture.session.getSessionProperties()).toEqual(expect.objectContaining({url: 'url', vpnName: 'vpn'}));
 
     // Dispose SolaceMessageClient.
     await solaceMessageClient.dispose({force: true});
@@ -119,10 +119,12 @@ describe('Solace Message Client Dispose', () => {
     await sessionFixture.simulateEvent(SessionEventCode.UP_NOTICE);
 
     expect(sessionFixture.session.connect).toHaveBeenCalledTimes(1);
-    expect(sessionFixture.session.getSessionProperties()).toEqual(jasmine.objectContaining({url: 'url', vpnName: 'vpn'}));
+    expect(sessionFixture.session.getSessionProperties()).toEqual(expect.objectContaining({url: 'url', vpnName: 'vpn'}));
 
     // Dispose SolaceMessageClient, simulating disconnect to fail.
-    sessionFixture.session.disconnect.and.throwError('Failed to disconnect');
+    sessionFixture.session.disconnect.mockImplementation(() => {
+      throw new Error('Failed to disconnect');
+    });
     void solaceMessageClient.dispose();
     await drainMicrotaskQueue(2);
 
@@ -131,6 +133,6 @@ describe('Solace Message Client Dispose', () => {
     expect(sessionFixture.session.dispose).toHaveBeenCalled();
 
     // Expect a warning to be logged.
-    expect(console.warn).toHaveBeenCalledWith(jasmine.stringContaining('Failed to gracefully disconnect from the Solace Message Broker'), jasmine.anything());
+    expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('Failed to gracefully disconnect from the Solace Message Broker'), expect.anything());
   });
 });

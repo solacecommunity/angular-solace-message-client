@@ -12,8 +12,8 @@ describe('SolaceMessageClient - Consume', () => {
   beforeEach(() => initSolclientFactory());
 
   beforeEach(() => {
-    spyOn(console, 'warn').and.callThrough();
-    spyOn(console, 'error').and.callThrough();
+    vi.spyOn(console, 'warn');
+    vi.spyOn(console, 'error');
   });
 
   it('should connect to a non-durable topic endpoint if passing a topic \'string\' literal', async () => {
@@ -132,15 +132,15 @@ describe('SolaceMessageClient - Consume', () => {
     const message1 = createTopicMessage('topic/1');
     await messageConsumerFixture.simulateMessage(message1);
 
-    expect(messageCaptor.getValues()).toEqual([jasmine.objectContaining<MessageEnvelope>({message: message1})]);
+    expect(messageCaptor.getValues()).toEqual([expect.objectContaining({message: message1})]);
 
     // Simulate to receive another message
     const message2 = createTopicMessage('topic/2');
     await messageConsumerFixture.simulateMessage(message2);
 
     expect(messageCaptor.getValues()).toEqual([
-      jasmine.objectContaining<MessageEnvelope>({message: message1}),
-      jasmine.objectContaining<MessageEnvelope>({message: message2}),
+      expect.objectContaining({message: message1}),
+      expect.objectContaining({message: message2}),
     ]);
   });
 
@@ -168,7 +168,7 @@ describe('SolaceMessageClient - Consume', () => {
     await messageConsumerFixture.simulateEvent(MessageConsumerEventName.CONNECT_FAILED_ERROR, createOperationError());
 
     // Expect the Observable to error
-    expect(messageCaptor.hasErrored()).toBeTrue();
+    expect(messageCaptor.hasErrored()).toBe(true);
 
     // Expect to disconnect from the broker
     expect(messageConsumerFixture.messageConsumer.disconnect).toHaveBeenCalledTimes(1);
@@ -202,7 +202,7 @@ describe('SolaceMessageClient - Consume', () => {
     await messageConsumerFixture.simulateEvent(MessageConsumerEventName.DOWN, createOperationError());
 
     // Expect the Observable to complete
-    expect(messageCaptor.hasCompleted()).toBeTrue();
+    expect(messageCaptor.hasCompleted()).toBe(true);
     expect(messageConsumerFixture.messageConsumer.disconnect).toHaveBeenCalledTimes(0);
     expect(messageConsumerFixture.messageConsumer.dispose).toHaveBeenCalledTimes(1);
   });
@@ -235,7 +235,7 @@ describe('SolaceMessageClient - Consume', () => {
     expect(messageConsumerFixture.messageConsumer.disconnect).toHaveBeenCalledTimes(1);
     expect(messageConsumerFixture.messageConsumer.dispose).toHaveBeenCalledTimes(0);
 
-    messageConsumerFixture.messageConsumer.disconnect.calls.reset();
+    messageConsumerFixture.messageConsumer.disconnect.mockClear();
 
     // Simulate receiving 'MessageConsumerEventName.DOWN' event
     await messageConsumerFixture.simulateEvent(MessageConsumerEventName.DOWN);
@@ -267,7 +267,7 @@ describe('SolaceMessageClient - Consume', () => {
     await messageConsumerFixture.simulateMessage(message);
 
     // Expect params to be contained in the envelope
-    expect(messageCaptor.getValues()).toEqual([jasmine.objectContaining<MessageEnvelope>({
+    expect(messageCaptor.getValues()).toEqual([expect.objectContaining({
       message: message,
       params: new Map().set('room', 'kitchen'),
     })]);
@@ -303,7 +303,7 @@ describe('SolaceMessageClient - Consume', () => {
     await messageConsumerFixture.simulateMessage(message);
 
     // Expect headers to be contained in the envelope
-    expect(messageCaptor.getValues()).toEqual([jasmine.objectContaining<MessageEnvelope>({
+    expect(messageCaptor.getValues()).toEqual([expect.objectContaining({
       message: message,
       headers: new Map()
         .set('key1', 'value')
@@ -325,7 +325,7 @@ describe('SolaceMessageClient - Consume', () => {
     await sessionFixture.simulateEvent(SessionEventCode.UP_NOTICE);
 
     // Subscribe to endoint
-    const onSubscribedCallback1 = jasmine.createSpy('onSubscribed');
+    const onSubscribedCallback1 = vi.fn().mockName('onSubscribed');
     solaceMessageClient.consume$({
       queueDescriptor: new QueueDescriptor({type: QueueType.QUEUE, name: 'queue'}),
       onSubscribed: onSubscribedCallback1,
@@ -335,11 +335,10 @@ describe('SolaceMessageClient - Consume', () => {
     // Simulate the message consumer to be connected to the broker
     expect(onSubscribedCallback1).toHaveBeenCalledTimes(0);
     await messageConsumerFixture.simulateEvent(MessageConsumerEventName.UP);
-    expect(onSubscribedCallback1).toHaveBeenCalledTimes(1);
-    expect(onSubscribedCallback1).toHaveBeenCalledWith(messageConsumerFixture.messageConsumer);
+    expect(onSubscribedCallback1).toHaveBeenCalledExactlyOnceWith(messageConsumerFixture.messageConsumer);
 
     // Subscribe to endpoint anew
-    const onSubscribedCallback2 = jasmine.createSpy('onSubscribed');
+    const onSubscribedCallback2 = vi.fn().mockName('onSubscribed');
     solaceMessageClient.consume$({
       queueDescriptor: new QueueDescriptor({type: QueueType.QUEUE, name: 'queue'}),
       onSubscribed: onSubscribedCallback2,
@@ -349,8 +348,7 @@ describe('SolaceMessageClient - Consume', () => {
     // Simulate the message consumer to be connected to the broker
     expect(onSubscribedCallback2).toHaveBeenCalledTimes(0);
     await messageConsumerFixture.simulateEvent(MessageConsumerEventName.UP);
-    expect(onSubscribedCallback2).toHaveBeenCalledTimes(1);
-    expect(onSubscribedCallback2).toHaveBeenCalledWith(messageConsumerFixture.messageConsumer);
+    expect(onSubscribedCallback2).toHaveBeenCalledExactlyOnceWith(messageConsumerFixture.messageConsumer);
   });
 
   it('should not notify when subscription to endpoint failed', async () => {
@@ -367,7 +365,7 @@ describe('SolaceMessageClient - Consume', () => {
     await sessionFixture.simulateEvent(SessionEventCode.UP_NOTICE);
 
     // Subscribe to endpoint
-    const onSubscribedCallback = jasmine.createSpy('onSubscribed');
+    const onSubscribedCallback = vi.fn().mockName('onSubscribed');
     solaceMessageClient.consume$({
       queueDescriptor: new QueueDescriptor({type: QueueType.QUEUE, name: 'queue'}),
       onSubscribed: onSubscribedCallback,
@@ -378,6 +376,6 @@ describe('SolaceMessageClient - Consume', () => {
     expect(onSubscribedCallback).toHaveBeenCalledTimes(0);
     await messageConsumerFixture.simulateEvent(MessageConsumerEventName.CONNECT_FAILED_ERROR);
     expect(onSubscribedCallback).toHaveBeenCalledTimes(0);
-    expect(messageCaptor.hasErrored()).toBeTrue();
+    expect(messageCaptor.hasErrored()).toBe(true);
   });
 });

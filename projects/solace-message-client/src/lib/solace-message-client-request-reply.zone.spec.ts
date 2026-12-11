@@ -13,8 +13,8 @@ describe('SolaceMessageClient - Request Reply (zone)', () => {
   beforeEach(() => initSolclientFactory());
 
   beforeEach(() => {
-    spyOn(console, 'warn').and.callThrough();
-    spyOn(console, 'error').and.callThrough();
+    vi.spyOn(console, 'warn');
+    vi.spyOn(console, 'error');
   });
 
   describe('SolaceMessageClient#request$', () => {
